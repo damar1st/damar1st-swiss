@@ -498,6 +498,30 @@ static void retroGlowBox(int x,int y,int w,int h,GXColor fill,GXColor edge)
  _DrawSimpleBox(x-1,y-1,w+2,h+2,0,(GXColor){0,0,0,0},(GXColor){170,20,45,150});
  _DrawSimpleBox(x,y,w,h,0,fill,edge);
 }
+static void retroFXPanel(int x,int y,int w,int h,bool active) {
+ drawInit();
+ GX_SetNumTevStages(1);
+ GX_SetTevOrder(GX_TEVSTAGE0,GX_TEXCOORDNULL,GX_TEXMAP_NULL,GX_COLOR0A0);
+ GX_SetTevOp(GX_TEVSTAGE0,GX_PASSCLR);
+ GX_SetBlendMode(GX_BM_BLEND,GX_BL_SRCALPHA,GX_BL_INVSRCALPHA,GX_LO_CLEAR);
+ int px[]={x+9,x+w-12,x+w,x+w,x+w-9,x+9,x,x};
+ int py[]={y,y,y+10,y+h-9,y+h,y+h,y+h-9,y+9};
+ GX_Begin(GX_TRIANGLEFAN,GX_VTXFMT0,10);
+ GX_Position3f32(x+w/2,y+h/2,0); GX_Color4u8(7,7,13,255); GX_TexCoord2f32(0,0);
+ for(int i=0;i<=8;i++){ GX_Position3f32(px[i%8],py[i%8],0); GX_Color4u8(30,30,40,255); GX_TexCoord2f32(0,0); }
+ GX_End();
+ GX_Begin(GX_LINESTRIP,GX_VTXFMT0,9);
+ for(int i=0;i<=8;i++){ GX_Position3f32(px[i%8],py[i%8],0); GX_Color4u8(active?255:145,active?35:150,active?55:166,255); GX_TexCoord2f32(0,0); }
+ GX_End();
+ if(active){
+ GX_Begin(GX_LINESTRIP,GX_VTXFMT0,3);
+ GX_Position3f32(x+12,y+1,0); GX_Color4u8(255,35,55,255); GX_TexCoord2f32(0,0);
+ GX_Position3f32(x+w/3,y+1,0); GX_Color4u8(255,245,240,255); GX_TexCoord2f32(0,0);
+ GX_Position3f32(x+w/2,y+1,0); GX_Color4u8(255,35,55,255); GX_TexCoord2f32(0,0);
+ GX_End();
+ }
+ drawInit();
+}
 static void retroButton(int x,int y,GXColor c)
 {
  drawInit();
@@ -1852,11 +1876,12 @@ static void _DrawTitleBar(uiDrawObj_t *evt) {
 	GXColor fillColor = (GXColor) {0,0,0,128}; //black
 	GXColor noColor = (GXColor) {0,0,0,0}; //blank
 	
-	retroGlowBox(19,17,602,62,(GXColor){5,5,10,255},(GXColor){255,65,80,255});
+	retroFXPanel(19,17,602,62,true);
 	
 	retroDrawLogo();
-	drawString(240,35,"RETRO NEON",1.0f,ALIGN_CENTER,(GXColor){245,245,255,255});
-	drawString(240,59,"SWISS EDITION",0.55f,ALIGN_CENTER,(GXColor){255,85,100,255});
+	drawString(101,35,"damar1st-",0.88f,ALIGN_LEFT,(GXColor){220,225,238,255});
+	drawString(245,35,"MODS",0.88f,ALIGN_LEFT,(GXColor){255,45,65,255});
+	drawString(240,59,"SWISS 0.7.0 - RETRO NEON",0.48f,ALIGN_CENTER,(GXColor){255,85,100,255});
 	sprintf(fbTextBuffer, "rev. %i / %s", GIT_REVISION, GIT_COMMIT);
 	drawString(getVideoMode()->fbWidth-36, 59, fbTextBuffer, 0.45f, ALIGN_RIGHT, defaultColor);
 
@@ -1893,7 +1918,7 @@ static void _DrawMenuButtons(uiDrawObj_t *evt) {
 			int y=113+i*51;
 			drawInit();
 			bool selected=data->selection==i;
-			_DrawSimpleBox(26,y,140,43,0,selected?(GXColor){25,5,12,255}:(GXColor){5,5,10,245},selected?(GXColor){255,65,80,255}:(GXColor){105,105,115,255});
+			retroFXPanel(26,y,140,43,selected);
 			const int icons[] = {TEX_BTNDEVICE,TEX_BTNSETTINGS,TEX_BTNINFO,TEX_BTNREFRESH,TEX_BTNEXIT};
 			drawInit();
 			_DrawImageNow(icons[i], 34, y+10, 23, 23, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
