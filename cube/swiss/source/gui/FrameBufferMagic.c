@@ -507,10 +507,27 @@ static void _DrawImageNow(int textureId, int x, int y, int width, int height, in
 			GX_SetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
 			GX_SetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
 			_drawRect(0, 0, 640, 480, 0, (GXColor){7,7,13,255}, 0,0,0,0);
-			for(int gy=0; gy<480; gy+=32)
-				_drawRect(0, gy, 640, 1, 0, (GXColor){58,15,32,255}, 0,0,0,0);
-			for(int gx=0; gx<640; gx+=40)
-				_drawRect(gx, 0, 1, 480, 0, (GXColor){58,15,32,255}, 0,0,0,0);
+			// Perspective floor: converging rays and progressively spaced crossbars.
+			for(int y=250; y<480; y+=2) {
+				int light=(y-250)*12/230;
+				_drawRect(0,y,640,2,0,(GXColor){10+light,5,15+light,255},0,0,0,0);
+			}
+			for(int i=-12;i<=12;i++) {
+				int endX=320+i*100;
+				GXColor c=(i%5==0)?(GXColor){20,125,155,255}:(GXColor){155,18,55,255};
+				GX_Begin(GX_QUADS,GX_VTXFMT0,4);
+				GX_Position3f32(319.0f,250.0f,0); GX_Color4u8(25,5,18,255); GX_TexCoord2f32(0,0);
+				GX_Position3f32(321.0f,250.0f,0); GX_Color4u8(25,5,18,255); GX_TexCoord2f32(0,0);
+				GX_Position3f32(endX+2,480,0); GX_Color4u8(c.r,c.g,c.b,255); GX_TexCoord2f32(0,0);
+				GX_Position3f32(endX-2,480,0); GX_Color4u8(c.r,c.g,c.b,255); GX_TexCoord2f32(0,0);
+				GX_End();
+			}
+			for(int i=1;i<=12;i++) {
+				int y=250+i*i*230/144;
+				int red=45+i*12;
+				_drawRect(0,y-1,640,3,0,(GXColor){red/3,5,red/8,255},0,0,0,0);
+				_drawRect(0,y,640,1,0,(GXColor){red,18,red/3,255},0,0,0,0);
+			}
 			drawInit();
 			return;
 		case TEX_SWISS:
