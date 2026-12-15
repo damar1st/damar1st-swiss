@@ -1293,7 +1293,7 @@ static void _DrawFileBrowserButton(uiDrawObj_t *evt) {
 		GXColor borderColor = (GXColor) {190,65,78,GUI_MSGBOX_ALPHA}; //Silver
 
 		_DrawSimpleBox(data->x1, data->y1, data->x2-data->x1, data->y2-data->y1, 
-					0, data->mode == B_SELECTED ? selectColor : (GXColor){12,12,20,220}, data->mode == B_SELECTED ? (GXColor){255,45,65,255} : (GXColor){65,65,82,210});
+					0, data->mode == B_SELECTED ? (GXColor){25,5,12,255} : (GXColor){5,5,10,245}, data->mode == B_SELECTED ? (GXColor){255,65,80,255} : (GXColor){105,105,115,255});
 		
 		file_handle *file = data->file;
 		// Draw banner if there is one
@@ -1583,8 +1583,10 @@ static void _DrawMenuButtons(uiDrawObj_t *evt) {
 		for(int i=0;i<5;i++) {
 			int y=113+i*51;
 			bool selected=data->selection==i;
-			_DrawSimpleBox(26,y,140,43,0,selected?(GXColor){100,8,20,255}:(GXColor){18,18,26,230},selected?(GXColor){255,45,65,255}:(GXColor){80,80,95,220});
-			drawString(96,y+21,labels[i],0.65f,ALIGN_CENTER,defaultColor);
+			_DrawSimpleBox(26,y,140,43,0,selected?(GXColor){25,5,12,255}:(GXColor){5,5,10,245},selected?(GXColor){255,65,80,255}:(GXColor){105,105,115,255});
+			const int icons[] = {TEX_BTNDEVICE,TEX_BTNSETTINGS,TEX_BTNINFO,TEX_BTNREFRESH,TEX_BTNEXIT};
+			_DrawImageNow(icons[i], 34, y+10, 23, 23, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
+			drawString(64,y+21,labels[i],0.58f,ALIGN_LEFT,defaultColor);
 		}
 		_DrawSimpleBox(19,426,602,42,0,(GXColor){12,4,10,220},(GXColor){255,35,55,255});
 		drawString(320,447,"A Select     B Menu / Back     START Recent",0.65f,ALIGN_CENTER,defaultColor);
