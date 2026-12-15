@@ -468,26 +468,20 @@ static void _drawRect(int x, int y, int width, int height, int depth, GXColor co
 	GX_End();
 }
 
-static void _DrawSimpleBox(int x, int y, int width, int height, int depth, GXColor fillColor, GXColor borderColor) 
+static void _DrawSimpleBox(int x, int y, int width, int height, int depth, GXColor fillColor, GXColor borderColor)
 {
-	//Adjust for blank texture border
-	x-=4; y-=4; width+=8; height+=8;
-	
-	GX_InvalidateTexAll();
-	GX_LoadTexObj(&boxinnerTexObj, GX_TEXMAP0);
-
-	_drawRect(x, y, width/2, height/2, depth, fillColor, 0.0f, ((float)width/32), 0.0f, ((float)height/32));
-	_drawRect(x+(width/2), y, width/2, height/2, depth, fillColor, ((float)width/32), 0.0f, 0.0f, ((float)height/32));
-	_drawRect(x, y+(height/2), width/2, height/2, depth, fillColor, 0.0f, ((float)width/32), ((float)height/32), 0.0f);
-	_drawRect(x+(width/2), y+(height/2), width/2, height/2, depth, fillColor, ((float)width/32), 0.0f, ((float)height/32), 0.0f);
-
-	GX_InvalidateTexAll();
-	GX_LoadTexObj(&boxouterTexObj, GX_TEXMAP0);
-
-	_drawRect(x, y, width/2, height/2, depth, borderColor, 0.0f, ((float)width/32), 0.0f, ((float)height/32));
-	_drawRect(x+(width/2), y, width/2, height/2, depth, borderColor, ((float)width/32), 0.0f, 0.0f, ((float)height/32));
-	_drawRect(x, y+(height/2), width/2, height/2, depth, borderColor, 0.0f, ((float)width/32), ((float)height/32), 0.0f);
-	_drawRect(x+(width/2), y+(height/2), width/2, height/2, depth, borderColor, ((float)width/32), 0.0f, ((float)height/32), 0.0f);
+	if(width < 4 || height < 4) return;
+	drawInit();
+	GX_SetNumTevStages(1);
+	GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORDNULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+	GX_SetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+	GX_SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+	_drawRect(x+1,y+1,width-2,height-2,depth,fillColor,0,0,0,0);
+	_drawRect(x+3,y,width-6,2,depth,borderColor,0,0,0,0);
+	_drawRect(x+3,y+height-2,width-6,2,depth,borderColor,0,0,0,0);
+	_drawRect(x,y+3,2,height-6,depth,borderColor,0,0,0,0);
+	_drawRect(x+width-2,y+3,2,height-6,depth,borderColor,0,0,0,0);
+	drawInit();
 }
 
 // Internal
@@ -508,9 +502,9 @@ static void _DrawImageNow(int textureId, int x, int y, int width, int height, in
 			GX_SetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
 			_drawRect(0, 0, 640, 480, 0, (GXColor){7,7,13,255}, 0,0,0,0);
 			for(int gy=0; gy<480; gy+=32)
-				_drawRect(0, gy, 640, 1, 0, (GXColor){34,9,20,255}, 0,0,0,0);
+				_drawRect(0, gy, 640, 1, 0, (GXColor){58,15,32,255}, 0,0,0,0);
 			for(int gx=0; gx<640; gx+=40)
-				_drawRect(gx, 0, 1, 480, 0, (GXColor){34,9,20,255}, 0,0,0,0);
+				_drawRect(gx, 0, 1, 480, 0, (GXColor){58,15,32,255}, 0,0,0,0);
 			drawInit();
 			return;
 		case TEX_SWISS:
