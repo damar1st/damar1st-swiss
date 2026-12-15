@@ -490,6 +490,32 @@ static void _DrawSimpleBox(int x, int y, int width, int height, int depth, GXCol
 	_drawRect(x+(width/2), y+(height/2), width/2, height/2, depth, borderColor, ((float)width/32), 0.0f, ((float)height/32), 0.0f);
 }
 
+// Retro Neon layered rounded highlight.
+static void retroGlowBox(int x,int y,int w,int h,GXColor fill,GXColor edge)
+{
+ drawInit();
+ _DrawSimpleBox(x-3,y-3,w+6,h+6,0,(GXColor){0,0,0,0},(GXColor){70,8,20,90});
+ _DrawSimpleBox(x-1,y-1,w+2,h+2,0,(GXColor){0,0,0,0},(GXColor){170,20,45,150});
+ _DrawSimpleBox(x,y,w,h,0,fill,edge);
+}
+static void retroButton(int x,int y,GXColor c)
+{
+ drawInit();
+ GX_SetNumTevStages(1);
+ GX_SetTevOrder(GX_TEVSTAGE0,GX_TEXCOORDNULL,GX_TEXMAP_NULL,GX_COLOR0A0);
+ GX_SetTevOp(GX_TEVSTAGE0,GX_PASSCLR);
+ GX_SetBlendMode(GX_BM_BLEND,GX_BL_SRCALPHA,GX_BL_INVSRCALPHA,GX_LO_CLEAR);
+ GX_Begin(GX_TRIANGLEFAN,GX_VTXFMT0,26);
+ GX_Position3f32(x,y,0); GX_Color4u8(c.r,c.g,c.b,255); GX_TexCoord2f32(0,0);
+ for(int i=0;i<=24;i++) {
+  float angle=i*6.2831853f/24;
+  GX_Position3f32(x+11*cosf(angle),y+11*sinf(angle),0);
+  GX_Color4u8(c.r/2,c.g/2,c.b/2,255); GX_TexCoord2f32(0,0);
+ }
+ GX_End();
+ drawInit();
+}
+
 // Internal
 static void _DrawImageNow(int textureId, int x, int y, int width, int height, int depth, float s1, float s2, float t1, float t2, int centered) {
 	u16 ss = 0, ts = 0;
@@ -1310,7 +1336,7 @@ static void _DrawFileBrowserButton(uiDrawObj_t *evt) {
 		GXColor borderColor = (GXColor) {190,65,78,GUI_MSGBOX_ALPHA}; //Silver
 
 		_DrawSimpleBox(data->x1, data->y1, data->x2-data->x1, data->y2-data->y1, 
-					0, data->mode == B_SELECTED ? (GXColor){25,5,12,255} : (GXColor){5,5,10,245}, data->mode == B_SELECTED ? (GXColor){255,65,80,255} : (GXColor){105,105,115,255});
+					0, data->mode == B_SELECTED ? (GXColor){18,4,9,255} : (GXColor){5,5,10,255}, data->mode == B_SELECTED ? (GXColor){255,85,100,255} : (GXColor){105,105,115,255});
 		
 		file_handle *file = data->file;
 		// Draw banner if there is one
@@ -1560,10 +1586,10 @@ static void _DrawTitleBar(uiDrawObj_t *evt) {
 	GXColor fillColor = (GXColor) {0,0,0,128}; //black
 	GXColor noColor = (GXColor) {0,0,0,0}; //blank
 	
-	_DrawSimpleBox(19, 17, 602, 62, 0, fillColor, (GXColor){255,35,55,255});
+	retroGlowBox(19,17,602,62,(GXColor){5,5,10,255},(GXColor){255,65,80,255});
 	
-	drawString(36, 35, "damar1st MODS", 1.15f, ALIGN_LEFT, (GXColor){245,245,255,255});
-	drawString(36, 59, "RETRO NEON  /  SWISS " GIT_VERSION, 0.62f, ALIGN_LEFT, (GXColor){255,85,100,255});
+	drawString(240,35,"SWISS",1.15f,ALIGN_CENTER,(GXColor){245,245,255,255});
+	drawString(240,59,"RETRO NEON EDITION",0.62f,ALIGN_CENTER,(GXColor){255,85,100,255});
 	sprintf(fbTextBuffer, "rev. %i / %s", GIT_REVISION, GIT_COMMIT);
 	drawString(getVideoMode()->fbWidth-36, 59, fbTextBuffer, 0.45f, ALIGN_RIGHT, defaultColor);
 
@@ -1614,9 +1640,11 @@ static void _DrawMenuButtons(uiDrawObj_t *evt) {
 		_drawRect(19,426,602,42,0,(GXColor){8,5,12,255},0,0,0,0);
 		drawInit();
 		_DrawSimpleBox(19,426,602,42,0,(GXColor){12,4,10,220},(GXColor){255,35,55,255});
-		drawString(74,447,"A",0.85f,ALIGN_CENTER,(GXColor){80,255,100,255});
+		retroButton(74,447,(GXColor){35,210,65,255});
+		drawString(74,447,"A",0.75f,ALIGN_CENTER,(GXColor){255,255,255,255});
 		drawString(91,447,"Select",0.65f,ALIGN_LEFT,defaultColor);
-		drawString(240,447,"B",0.85f,ALIGN_CENTER,(GXColor){255,70,80,255});
+		retroButton(240,447,(GXColor){235,35,50,255});
+		drawString(240,447,"B",0.75f,ALIGN_CENTER,(GXColor){255,255,255,255});
 		drawString(257,447,"Menu / Back",0.65f,ALIGN_LEFT,defaultColor);
 		drawString(443,447,"START",0.65f,ALIGN_CENTER,(GXColor){180,190,255,255});
 		drawString(480,447,"Recent",0.65f,ALIGN_LEFT,defaultColor);
