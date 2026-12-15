@@ -537,8 +537,9 @@ static void retroFXPanel(int x,int y,int w,int h,bool active) {
   float travel = 0.25f + 0.15f*sinf((float)(ticks_to_millisecs(gettime())%6000)*6.2831853f/6000.0f);
   fxFlare(x+w*travel,y, w*.17f,9,(GXColor){255,20,35,180});
   fxFlare(x+w*travel,y,w*.09f,2,(GXColor){255,250,240,255});
-  fxFlare(x+w*.76f,y+h,w*.13f,7,(GXColor){255,20,35,170});
-  fxFlare(x+w*.76f,y+h,w*.06f,2,(GXColor){255,250,240,255});
+  float lowerTravel = 1.0f - travel;
+  fxFlare(x+w*lowerTravel,y+h,w*.13f,7,(GXColor){255,20,35,170});
+  fxFlare(x+w*lowerTravel,y+h,w*.06f,2,(GXColor){255,250,240,255});
  }
  drawInit();
 }
