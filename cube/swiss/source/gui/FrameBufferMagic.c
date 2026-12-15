@@ -523,19 +523,20 @@ static void retroFXPanel(int x,int y,int w,int h,bool active) {
  int py[]={y,y,y+10,y+h-9,y+h,y+h,y+h-9,y+9};
  GX_Begin(GX_TRIANGLEFAN,GX_VTXFMT0,10);
  fxVertex(x+w/2,y+h/2,(GXColor){4,4,9,255});
- for(int i=0;i<=8;i++) fxVertex(px[i%8],py[i%8],(GXColor){30,30,40,255});
+ for(int i=0;i<=8;i++) fxVertex(px[i%8],py[i%8],py[i%8]==y?(GXColor){48,49,56,255}:(GXColor){12,12,17,255});
  GX_End();
  for(int pass=0;pass<(active?3:1);pass++){
   GX_SetLineWidth(pass==0&&active?36:pass==1?18:6,GX_TO_ZERO);
-  GXColor c=active?(pass==0?(GXColor){255,0,20,45}:pass==1?(GXColor){255,20,40,150}:(GXColor){255,110,115,255}):(GXColor){105,110,125,255};
+  GXColor c=active?(pass==0?(GXColor){255,0,20,45}:pass==1?(GXColor){255,20,40,150}:(GXColor){255,110,115,255}):(GXColor){110,110,110,255};
   GX_Begin(GX_LINESTRIP,GX_VTXFMT0,9);
   for(int i=0;i<=8;i++) fxVertex(px[i%8],py[i%8],c);
   GX_End();
  }
  GX_SetLineWidth(6,GX_TO_ZERO);
  if(active){
-  fxFlare(x+w*.28f,y, w*.17f,9,(GXColor){255,20,35,180});
-  fxFlare(x+w*.28f,y,w*.09f,2,(GXColor){255,250,240,255});
+  float travel = 0.25f + 0.15f*sinf((float)(ticks_to_millisecs(gettime())%6000)*6.2831853f/6000.0f);
+  fxFlare(x+w*travel,y, w*.17f,9,(GXColor){255,20,35,180});
+  fxFlare(x+w*travel,y,w*.09f,2,(GXColor){255,250,240,255});
   fxFlare(x+w*.76f,y+h,w*.13f,7,(GXColor){255,20,35,170});
   fxFlare(x+w*.76f,y+h,w*.06f,2,(GXColor){255,250,240,255});
  }
@@ -602,6 +603,9 @@ static void _DrawImageNow(int textureId, int x, int y, int width, int height, in
  fxFlare(340,438,90,25,(GXColor){170,45,255,140});
  fxFlare(590,465,65,25,(GXColor){255,105,20,145});
  fxFlare(45,405,18,3,(GXColor){210,245,255,220});
+ fxFlare(184,391,65,16,(GXColor){65,85,255,120});
+ fxFlare(520,408,85,19,(GXColor){220,30,145,120});
+ fxFlare(590,465,22,3,(GXColor){255,210,150,210});
  drawInit();
  return;
  case TEX_SWISS:
@@ -1383,8 +1387,7 @@ static void _DrawFileBrowserButton(uiDrawObj_t *evt) {
 		GXColor selectColor = (GXColor) {90,8,18,GUI_MSGBOX_ALPHA}; 	//bluish
 		GXColor borderColor = (GXColor) {190,65,78,GUI_MSGBOX_ALPHA}; //Silver
 
-		_DrawSimpleBox(data->x1, data->y1, data->x2-data->x1, data->y2-data->y1, 
-					0, data->mode == B_SELECTED ? (GXColor){18,4,9,255} : (GXColor){5,5,10,255}, data->mode == B_SELECTED ? (GXColor){255,85,100,255} : (GXColor){105,105,115,255});
+		retroFXPanel(data->x1,data->y1,data->x2-data->x1,data->y2-data->y1,data->mode == B_SELECTED);
 		
 		file_handle *file = data->file;
 		// Draw banner if there is one
