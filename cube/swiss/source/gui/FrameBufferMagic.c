@@ -498,27 +498,46 @@ static void retroGlowBox(int x,int y,int w,int h,GXColor fill,GXColor edge)
  _DrawSimpleBox(x-1,y-1,w+2,h+2,0,(GXColor){0,0,0,0},(GXColor){170,20,45,150});
  _DrawSimpleBox(x,y,w,h,0,fill,edge);
 }
-static void retroFXPanel(int x,int y,int w,int h,bool active) {
+static void fxVertex(float x,float y,GXColor c) {
+ GX_Position3f32(x,y,0); GX_Color4u8(c.r,c.g,c.b,c.a); GX_TexCoord2f32(0,0);
+}
+static void fxBegin(void) {
  drawInit();
  GX_SetNumTevStages(1);
  GX_SetTevOrder(GX_TEVSTAGE0,GX_TEXCOORDNULL,GX_TEXMAP_NULL,GX_COLOR0A0);
  GX_SetTevOp(GX_TEVSTAGE0,GX_PASSCLR);
  GX_SetBlendMode(GX_BM_BLEND,GX_BL_SRCALPHA,GX_BL_INVSRCALPHA,GX_LO_CLEAR);
+}
+static void fxFlare(float x,float y,float rx,float ry,GXColor c) {
+ GX_Begin(GX_TRIANGLEFAN,GX_VTXFMT0,26);
+ fxVertex(x,y,c);
+ for(int i=0;i<=24;i++) {
+  float a=i*6.2831853f/24;
+  fxVertex(x+rx*cosf(a),y+ry*sinf(a),(GXColor){c.r,c.g,c.b,0});
+ }
+ GX_End();
+}
+static void retroFXPanel(int x,int y,int w,int h,bool active) {
+ fxBegin();
  int px[]={x+9,x+w-12,x+w,x+w,x+w-9,x+9,x,x};
  int py[]={y,y,y+10,y+h-9,y+h,y+h,y+h-9,y+9};
  GX_Begin(GX_TRIANGLEFAN,GX_VTXFMT0,10);
- GX_Position3f32(x+w/2,y+h/2,0); GX_Color4u8(7,7,13,255); GX_TexCoord2f32(0,0);
- for(int i=0;i<=8;i++){ GX_Position3f32(px[i%8],py[i%8],0); GX_Color4u8(30,30,40,255); GX_TexCoord2f32(0,0); }
+ fxVertex(x+w/2,y+h/2,(GXColor){4,4,9,255});
+ for(int i=0;i<=8;i++) fxVertex(px[i%8],py[i%8],(GXColor){30,30,40,255});
  GX_End();
- GX_Begin(GX_LINESTRIP,GX_VTXFMT0,9);
- for(int i=0;i<=8;i++){ GX_Position3f32(px[i%8],py[i%8],0); GX_Color4u8(active?255:145,active?35:150,active?55:166,255); GX_TexCoord2f32(0,0); }
- GX_End();
+ for(int pass=0;pass<(active?3:1);pass++){
+  GX_SetLineWidth(pass==0&&active?36:pass==1?18:6,GX_TO_ZERO);
+  GXColor c=active?(pass==0?(GXColor){255,0,20,45}:pass==1?(GXColor){255,20,40,150}:(GXColor){255,110,115,255}):(GXColor){105,110,125,255};
+  GX_Begin(GX_LINESTRIP,GX_VTXFMT0,9);
+  for(int i=0;i<=8;i++) fxVertex(px[i%8],py[i%8],c);
+  GX_End();
+ }
+ GX_SetLineWidth(6,GX_TO_ZERO);
  if(active){
- GX_Begin(GX_LINESTRIP,GX_VTXFMT0,3);
- GX_Position3f32(x+12,y+1,0); GX_Color4u8(255,35,55,255); GX_TexCoord2f32(0,0);
- GX_Position3f32(x+w/3,y+1,0); GX_Color4u8(255,245,240,255); GX_TexCoord2f32(0,0);
- GX_Position3f32(x+w/2,y+1,0); GX_Color4u8(255,35,55,255); GX_TexCoord2f32(0,0);
- GX_End();
+  fxFlare(x+w*.28f,y, w*.17f,9,(GXColor){255,20,35,180});
+  fxFlare(x+w*.28f,y,w*.09f,2,(GXColor){255,250,240,255});
+  fxFlare(x+w*.76f,y+h,w*.13f,7,(GXColor){255,20,35,170});
+  fxFlare(x+w*.76f,y+h,w*.06f,2,(GXColor){255,250,240,255});
  }
  drawInit();
 }
@@ -578,9 +597,14 @@ static void _DrawImageNow(int textureId, int x, int y, int width, int height, in
 				_drawRect(0,y-1,640,3,0,(GXColor){red/3,5,red/8,255},0,0,0,0);
 				_drawRect(0,y,640,1,0,(GXColor){red,18,red/3,255},0,0,0,0);
 			}
-			drawInit();
-			return;
-		case TEX_SWISS:
+			fxBegin();
+ fxFlare(45,405,85,32,(GXColor){20,170,255,170});
+ fxFlare(340,438,90,25,(GXColor){170,45,255,140});
+ fxFlare(590,465,65,25,(GXColor){255,105,20,145});
+ fxFlare(45,405,18,3,(GXColor){210,245,255,220});
+ drawInit();
+ return;
+ case TEX_SWISS:
 			texObj = &swissTexObj;
 			break;
 		case TEX_GCDVDSMALL:
@@ -1880,8 +1904,8 @@ static void _DrawTitleBar(uiDrawObj_t *evt) {
 	
 	retroDrawLogo();
 	drawString(101,35,"damar1st-",0.88f,ALIGN_LEFT,(GXColor){220,225,238,255});
-	drawString(245,35,"MODS",0.88f,ALIGN_LEFT,(GXColor){255,45,65,255});
-	drawString(240,59,"SWISS 0.7.0 - RETRO NEON",0.48f,ALIGN_CENTER,(GXColor){255,85,100,255});
+	drawString(207,35,"MODS",0.88f,ALIGN_LEFT,(GXColor){255,45,65,255});
+	drawString(210,59,"SWISS 0.7.0 - RETRO NEON",0.48f,ALIGN_CENTER,(GXColor){220,240,255,255});
 	sprintf(fbTextBuffer, "rev. %i / %s", GIT_REVISION, GIT_COMMIT);
 	drawString(getVideoMode()->fbWidth-36, 59, fbTextBuffer, 0.45f, ALIGN_RIGHT, defaultColor);
 
@@ -1922,7 +1946,15 @@ static void _DrawMenuButtons(uiDrawObj_t *evt) {
 			const int icons[] = {TEX_BTNDEVICE,TEX_BTNSETTINGS,TEX_BTNINFO,TEX_BTNREFRESH,TEX_BTNEXIT};
 			drawInit();
 			_DrawImageNow(icons[i], 34, y+10, 23, 23, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
-			drawString(64,y+21,labels[i],0.58f,ALIGN_LEFT,defaultColor);
+			drawString(64,y+21,labels[i],0.50f,ALIGN_LEFT,defaultColor);
+ if(selected){
+  fxBegin();
+  fxFlare(155,y+21,12,12,(GXColor){255,30,40,180});
+  GX_Begin(GX_TRIANGLES,GX_VTXFMT0,3);
+  GXColor c={255,245,240,255};
+  fxVertex(151,y+15,c); fxVertex(159,y+21,c); fxVertex(151,y+27,c);
+  GX_End(); drawInit();
+ }
 		}
 		drawInit();
 		GX_SetNumTevStages(1);
