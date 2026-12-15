@@ -513,7 +513,7 @@ static void _DrawImageNow(int textureId, int x, int y, int width, int height, in
 					GX_SetTevColorIn(GX_TEVSTAGE0, GX_CC_TEXA, GX_CC_TEXC, GX_CC_RASC, GX_CC_ZERO);
 					GX_SetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_RASA);
 					
-					texObj = &backdropTexObj; color = (GXColor) {0,0,255,255};
+					texObj = &backdropTexObj; color = (GXColor) {38,4,12,255};
 					break;
 				default:
 					texObj = &backdropTexObj;
@@ -565,7 +565,7 @@ static void _DrawImageNow(int textureId, int x, int y, int width, int height, in
 			GX_SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_TEXC, GX_CC_RASC, GX_CC_ZERO);
 			GX_SetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_RASA);
 			
-			texObj = &btnhilightTexObj; color = (GXColor) {127,134,255,255};
+			texObj = &btnhilightTexObj; color = (GXColor) {255,40,55,255};
 			break;
 		case TEX_BTNDEVICE:
 			texObj = &btndeviceTexObj;
@@ -741,7 +741,7 @@ static void _DrawProgressBar(uiDrawObj_t *evt) {
 
   	GXColor fillColor = (GXColor) {0,0,0,GUI_MSGBOX_ALPHA}; //black
   	GXColor noColor = (GXColor) {0,0,0,0}; //blank
-	GXColor borderColor = (GXColor) {200,200,200,GUI_MSGBOX_ALPHA}; //silver
+	GXColor borderColor = (GXColor) {190,65,78,GUI_MSGBOX_ALPHA}; //silver
 	GXColor progressBarColor = (GXColor) {255,128,0,GUI_MSGBOX_ALPHA}; //orange
 	GXColor progressBarIndColor = (GXColor) {0xb3,0xd9,0xff,GUI_MSGBOX_ALPHA}; //orange
 	
@@ -862,7 +862,7 @@ static void _DrawMessageBox(uiDrawObj_t *evt) {
 	int y2 = ((480/2) + (PROGRESS_BOX_HEIGHT/2));
 	
   	GXColor fillColor = (GXColor) {0,0,0,GUI_MSGBOX_ALPHA}; //black
-	GXColor borderColor = (GXColor) {200,200,200,GUI_MSGBOX_ALPHA}; //silver
+	GXColor borderColor = (GXColor) {190,65,78,GUI_MSGBOX_ALPHA}; //silver
 	
 	_DrawSimpleBox( x1, y1, x2-x1, y2-y1, 0, fillColor, borderColor); 
 }	
@@ -897,9 +897,9 @@ static void _DrawSelectableButton(uiDrawObj_t *evt) {
 	drawSelectableButtonEvent_t *data = (drawSelectableButtonEvent_t*)evt->data;
 	int x1 = data->x1;
 	int x2 = data->x2;
-	GXColor selectColor = (GXColor) {96,107,164,GUI_MSGBOX_ALPHA}; //bluish
+	GXColor selectColor = (GXColor) {115,12,22,GUI_MSGBOX_ALPHA}; //bluish
 	GXColor noColor = (GXColor) {0,0,0,0}; //black
-	GXColor borderColor = (GXColor) {200,200,200,GUI_MSGBOX_ALPHA}; //silver
+	GXColor borderColor = (GXColor) {190,65,78,GUI_MSGBOX_ALPHA}; //silver
 	
 	int borderSize = 4;
 	//determine length of the text ourselves if x2 == -1
@@ -1159,7 +1159,7 @@ static void _DrawFileBrowserButton(uiDrawObj_t *evt) {
 	if(data->isCarousel) {	
 		// Not selected
 		GXColor noColor 	= (GXColor) {0,0,0,128};
-		GXColor borderColor = (GXColor) {200,200,200,GUI_MSGBOX_ALPHA}; //Silver
+		GXColor borderColor = (GXColor) {190,65,78,GUI_MSGBOX_ALPHA}; //Silver
 		// Large middle entry currently being displayed, verbose info
 		if(data->distFromMiddle == 0) {
 
@@ -1300,8 +1300,8 @@ static void _DrawFileBrowserButton(uiDrawObj_t *evt) {
 		
 		// Not selected
 		GXColor noColor 	= (GXColor) {0,0,0,0};
-		GXColor selectColor = (GXColor) {46,57,104,GUI_MSGBOX_ALPHA}; 	//bluish
-		GXColor borderColor = (GXColor) {200,200,200,GUI_MSGBOX_ALPHA}; //Silver
+		GXColor selectColor = (GXColor) {90,8,18,GUI_MSGBOX_ALPHA}; 	//bluish
+		GXColor borderColor = (GXColor) {190,65,78,GUI_MSGBOX_ALPHA}; //Silver
 
 		_DrawSimpleBox(data->x1, data->y1, data->x2-data->x1, data->y2-data->y1, 
 					0, data->mode == B_SELECTED ? selectColor : noColor, borderColor);
@@ -1477,7 +1477,7 @@ uiDrawObj_t* DrawFileCarouselEntry(int x1, int y1, int x2, int y2, const char *m
 static void _DrawEmptyBox(uiDrawObj_t *evt) {
 	drawBoxEvent_t *data = (drawBoxEvent_t*)evt->data;
 	
-	GXColor borderColor = (GXColor) {200,200,200,GUI_MSGBOX_ALPHA}; //Silver
+	GXColor borderColor = (GXColor) {190,65,78,GUI_MSGBOX_ALPHA}; //Silver
 	
 	_DrawSimpleBox(data->x1, data->y1, data->x2-data->x1, data->y2-data->y1, 0, data->backfill, borderColor);
 }
@@ -1524,7 +1524,7 @@ uiDrawObj_t* DrawEmptyColouredBox(int x1, int y1, int x2, int y2, GXColor colour
 static void _DrawTransparentBox(uiDrawObj_t *evt) {
 	drawBoxEvent_t *data = (drawBoxEvent_t*)evt->data;
 	
-	GXColor borderColor = (GXColor) {200,200,200,GUI_MSGBOX_ALPHA}; //Silver
+	GXColor borderColor = (GXColor) {190,65,78,GUI_MSGBOX_ALPHA}; //Silver
 	
 	_DrawSimpleBox( data->x1, data->y1, data->x2-data->x1, data->y2-data->y1, 0, data->backfill, borderColor);
 }
@@ -1554,11 +1554,11 @@ static void _DrawTitleBar(uiDrawObj_t *evt) {
 	GXColor fillColor = (GXColor) {0,0,0,128}; //black
 	GXColor noColor = (GXColor) {0,0,0,0}; //blank
 	
-	_DrawSimpleBox(19, 17, 602, 62, 0, fillColor, noColor);
+	_DrawSimpleBox(19, 17, 602, 62, 0, fillColor, (GXColor){255,35,55,255});
 	
-	_DrawImageNow(TEX_SWISS, 36, 32, 96, 32, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
-	drawString(142, 39, "for GameCube", 0.55f, ALIGN_LEFT, defaultColor);
-	drawString(142, 56, "version " GIT_VERSION, 0.55f, ALIGN_LEFT, defaultColor);
+	drawString(36, 36, "damar1st MODS", 0.85f, ALIGN_LEFT, (GXColor){255,65,75,255});
+	drawString(36, 56, "RETRO NEON", 0.55f, ALIGN_LEFT, defaultColor);
+	drawString(175, 56, "Swiss " GIT_VERSION, 0.55f, ALIGN_LEFT, defaultColor);
 	
 	sprintf(fbTextBuffer, "commit: %s \267 revision: %i", GIT_COMMIT, GIT_REVISION);
 	drawString(getVideoMode()->fbWidth-36, 56, fbTextBuffer, 0.55f, ALIGN_RIGHT, defaultColor);
@@ -1591,7 +1591,7 @@ static void _DrawMenuButtons(uiDrawObj_t *evt) {
 	GXColor fillColor = (GXColor) {255,255,255,51}; //white
 	GXColor noColor = (GXColor) {0,0,0,0}; //blank
 	
-	_DrawSimpleBox(19, 426, 602, 602, 0, fillColor, noColor);
+	_DrawSimpleBox(19, 426, 602, 602, 0, (GXColor){12,4,10,220}, (GXColor){255,35,55,255});
 	
 	// Highlight selected
 	int i;
@@ -1662,9 +1662,9 @@ static void _DrawVertScrollBar(uiDrawObj_t *evt) {
 	if(scrollStartY > y2-3-data->scrollHeight)
 		scrollStartY = y2-3-data->scrollHeight;
 	
-	GXColor fillColor = (GXColor) {46,57,104,GUI_MSGBOX_ALPHA}; 	//bluish
+	GXColor fillColor = (GXColor) {90,8,18,GUI_MSGBOX_ALPHA}; 	//bluish
   	GXColor noColor = (GXColor) {0,0,0,0}; //blank
-	GXColor borderColor = (GXColor) {200,200,200,GUI_MSGBOX_ALPHA}; //silver
+	GXColor borderColor = (GXColor) {190,65,78,GUI_MSGBOX_ALPHA}; //silver
 	
 	_DrawSimpleBox( x1, y1, x2-x1, y2-y1, 0, noColor, borderColor);
 	
@@ -2069,7 +2069,7 @@ void DrawGetTextEntry(int mode, const char *label, void *src, int size) {
 				// Space and Backspace are special, draw them in double the width with smaller fonts
 				bool isSpecial = (gridText[i] == '\a' || gridText[i] == '\b');
 				int button_width = isSpecial ? (60 + grid_gap) : 30;
-				DrawAddChild(newPanel, DrawEmptyColouredBox(x, y, x+button_width, y+button_height, cur_col == dx && cur_row == dy ? (GXColor) {96,107,164,GUI_MSGBOX_ALPHA} : (GXColor) {0,0,0,GUI_MSGBOX_ALPHA}));
+				DrawAddChild(newPanel, DrawEmptyColouredBox(x, y, x+button_width, y+button_height, cur_col == dx && cur_row == dy ? (GXColor) {115,12,22,GUI_MSGBOX_ALPHA} : (GXColor) {0,0,0,GUI_MSGBOX_ALPHA}));
 				float fontSize = isSpecial ? 0.65f : 1.0f;
 				if(isSpecial)
 					sprintf(txtbuffer, "%s", gridText[i] == '\a' ? "Space" : "(Y) Back");
