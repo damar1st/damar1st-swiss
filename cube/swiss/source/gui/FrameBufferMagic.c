@@ -1562,13 +1562,11 @@ static void _DrawTitleBar(uiDrawObj_t *evt) {
 	
 	_DrawSimpleBox(19, 17, 602, 62, 0, fillColor, (GXColor){255,35,55,255});
 	
-	drawString(36, 36, "damar1st MODS", 0.85f, ALIGN_LEFT, (GXColor){255,65,75,255});
-	drawString(36, 56, "RETRO NEON", 0.55f, ALIGN_LEFT, defaultColor);
-	drawString(175, 56, "Swiss " GIT_VERSION, 0.55f, ALIGN_LEFT, defaultColor);
-	
-	sprintf(fbTextBuffer, "commit: %s \267 revision: %i", GIT_COMMIT, GIT_REVISION);
-	drawString(getVideoMode()->fbWidth-36, 56, fbTextBuffer, 0.55f, ALIGN_RIGHT, defaultColor);
-	
+	drawString(36, 35, "damar1st MODS", 1.15f, ALIGN_LEFT, (GXColor){245,245,255,255});
+	drawString(36, 59, "RETRO NEON  /  SWISS " GIT_VERSION, 0.62f, ALIGN_LEFT, (GXColor){255,85,100,255});
+	sprintf(fbTextBuffer, "rev. %i / %s", GIT_REVISION, GIT_COMMIT);
+	drawString(getVideoMode()->fbWidth-36, 59, fbTextBuffer, 0.45f, ALIGN_RIGHT, defaultColor);
+
 	s8 cputemp = SYS_GetCoreTemperature();
 	if(cputemp >= 0) {
 		sprintf(fbTextBuffer, "%i\260C", cputemp);
@@ -1616,7 +1614,12 @@ static void _DrawMenuButtons(uiDrawObj_t *evt) {
 		_drawRect(19,426,602,42,0,(GXColor){8,5,12,255},0,0,0,0);
 		drawInit();
 		_DrawSimpleBox(19,426,602,42,0,(GXColor){12,4,10,220},(GXColor){255,35,55,255});
-		drawString(320,447,"A Select     B Menu / Back     START Recent",0.65f,ALIGN_CENTER,defaultColor);
+		drawString(74,447,"A",0.85f,ALIGN_CENTER,(GXColor){80,255,100,255});
+		drawString(91,447,"Select",0.65f,ALIGN_LEFT,defaultColor);
+		drawString(240,447,"B",0.85f,ALIGN_CENTER,(GXColor){255,70,80,255});
+		drawString(257,447,"Menu / Back",0.65f,ALIGN_LEFT,defaultColor);
+		drawString(443,447,"START",0.65f,ALIGN_CENTER,(GXColor){180,190,255,255});
+		drawString(480,447,"Recent",0.65f,ALIGN_LEFT,defaultColor);
 		return;
 	}
 
