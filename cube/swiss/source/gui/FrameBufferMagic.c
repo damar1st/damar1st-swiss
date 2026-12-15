@@ -468,20 +468,26 @@ static void _drawRect(int x, int y, int width, int height, int depth, GXColor co
 	GX_End();
 }
 
-static void _DrawSimpleBox(int x, int y, int width, int height, int depth, GXColor fillColor, GXColor borderColor)
+static void _DrawSimpleBox(int x, int y, int width, int height, int depth, GXColor fillColor, GXColor borderColor) 
 {
-	if(width < 4 || height < 4) return;
-	drawInit();
-	GX_SetNumTevStages(1);
-	GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORDNULL, GX_TEXMAP_NULL, GX_COLOR0A0);
-	GX_SetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
-	GX_SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
-	_drawRect(x+1,y+1,width-2,height-2,depth,fillColor,0,0,0,0);
-	_drawRect(x+3,y,width-6,2,depth,borderColor,0,0,0,0);
-	_drawRect(x+3,y+height-2,width-6,2,depth,borderColor,0,0,0,0);
-	_drawRect(x,y+3,2,height-6,depth,borderColor,0,0,0,0);
-	_drawRect(x+width-2,y+3,2,height-6,depth,borderColor,0,0,0,0);
-	drawInit();
+	//Adjust for blank texture border
+	x-=4; y-=4; width+=8; height+=8;
+	
+	GX_InvalidateTexAll();
+	GX_LoadTexObj(&boxinnerTexObj, GX_TEXMAP0);
+
+	_drawRect(x, y, width/2, height/2, depth, fillColor, 0.0f, ((float)width/32), 0.0f, ((float)height/32));
+	_drawRect(x+(width/2), y, width/2, height/2, depth, fillColor, ((float)width/32), 0.0f, 0.0f, ((float)height/32));
+	_drawRect(x, y+(height/2), width/2, height/2, depth, fillColor, 0.0f, ((float)width/32), ((float)height/32), 0.0f);
+	_drawRect(x+(width/2), y+(height/2), width/2, height/2, depth, fillColor, ((float)width/32), 0.0f, ((float)height/32), 0.0f);
+
+	GX_InvalidateTexAll();
+	GX_LoadTexObj(&boxouterTexObj, GX_TEXMAP0);
+
+	_drawRect(x, y, width/2, height/2, depth, borderColor, 0.0f, ((float)width/32), 0.0f, ((float)height/32));
+	_drawRect(x+(width/2), y, width/2, height/2, depth, borderColor, ((float)width/32), 0.0f, 0.0f, ((float)height/32));
+	_drawRect(x, y+(height/2), width/2, height/2, depth, borderColor, 0.0f, ((float)width/32), ((float)height/32), 0.0f);
+	_drawRect(x+(width/2), y+(height/2), width/2, height/2, depth, borderColor, ((float)width/32), 0.0f, ((float)height/32), 0.0f);
 }
 
 // Internal
