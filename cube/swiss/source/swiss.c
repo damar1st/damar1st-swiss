@@ -689,14 +689,6 @@ void drawFilesFullwidth(file_handle** directory, int num_files, uiDrawObj_t *con
 	int scrollBarHeight = (7*40);
 	int scrollBarTabHeight = num_files > 0 ? (int)((float)scrollBarHeight/(float)num_files) : 0;
 	if(num_files > 0) {
-		// Draw which directory we're in
-		sprintf(txtbuffer, "%s", getDevicePath(&curDir.name[0]));
-		float scale = GetTextScaleToFitInWidthWithMax(txtbuffer, (getVideoMode()->fbWidth-220), .85);
-		DrawAddChild(containerPanel, DrawStyledLabel(190, 90, txtbuffer, scale, ALIGN_LEFT, defaultColor));
-		if(!strcmp(&swissSettings.autoload[0], &curDir.name[0])
-		|| !fnmatch(&swissSettings.autoload[0], &curDir.name[0], FNM_PATHNAME)) {
-			DrawAddChild(containerPanel, DrawImage(TEX_STAR, ((getVideoMode()->fbWidth-30)-16), 80, 16, 16, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0));
-		}
 		if(num_files > 7) {
 			uiDrawObj_t *scrollBar = DrawVertScrollBar(getVideoMode()->fbWidth-25, fileListBase, 16, scrollBarHeight, (float)((float)curSelection/(float)(num_files-1)),scrollBarTabHeight);
 			DrawAddChild(containerPanel, scrollBar);
