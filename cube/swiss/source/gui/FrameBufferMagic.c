@@ -500,30 +500,19 @@ static void _DrawImageNow(int textureId, int x, int y, int width, int height, in
 	switch(textureId)
 	{
 		case TEX_BACKDROP:
-			switch(GX_GetTexObjFmt(&backdropTexObj)) {
-				case GX_TF_CI4:
-				case GX_TF_CI8:
-				case GX_TF_CI14:
-					if(GX_GetTlutObjFmt(&backdropTlutObj) != GX_TL_IA8) {
-						texObj = &backdropTexObj;
-						break;
-					}
-				case GX_TF_IA4:
-				case GX_TF_IA8:
-					GX_SetTevColorIn(GX_TEVSTAGE0, GX_CC_TEXA, GX_CC_TEXC, GX_CC_RASC, GX_CC_ZERO);
-					GX_SetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_RASA);
-					
-					texObj = &backdropTexObj; color = (GXColor) {38,4,12,255};
-					break;
-				default:
-					texObj = &backdropTexObj;
-					break;
-			}
-			if(GX_GetTexObjUserData(&backdropIndTexObj) == texObj) {
-				indTexObj = &backdropIndTexObj;
-				ss = 640; ts = 480;
-			}
-			break;
+			// Opaque procedural retro backdrop, independent of the stock texture.
+			drawInit();
+			GX_SetNumTevStages(1);
+			GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORDNULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+			GX_SetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+			GX_SetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
+			_drawRect(0, 0, 640, 480, 0, (GXColor){7,7,13,255}, 0,0,0,0);
+			for(int gy=0; gy<480; gy+=32)
+				_drawRect(0, gy, 640, 1, 0, (GXColor){34,9,20,255}, 0,0,0,0);
+			for(int gx=0; gx<640; gx+=40)
+				_drawRect(gx, 0, 1, 480, 0, (GXColor){34,9,20,255}, 0,0,0,0);
+			drawInit();
+			return;
 		case TEX_SWISS:
 			texObj = &swissTexObj;
 			break;
@@ -1304,7 +1293,7 @@ static void _DrawFileBrowserButton(uiDrawObj_t *evt) {
 		GXColor borderColor = (GXColor) {190,65,78,GUI_MSGBOX_ALPHA}; //Silver
 
 		_DrawSimpleBox(data->x1, data->y1, data->x2-data->x1, data->y2-data->y1, 
-					0, data->mode == B_SELECTED ? selectColor : noColor, borderColor);
+					0, data->mode == B_SELECTED ? selectColor : (GXColor){12,12,20,220}, data->mode == B_SELECTED ? (GXColor){255,45,65,255} : (GXColor){65,65,82,210});
 		
 		file_handle *file = data->file;
 		// Draw banner if there is one
@@ -1591,7 +1580,7 @@ static void _DrawMenuButtons(uiDrawObj_t *evt) {
 	GXColor fillColor = (GXColor) {255,255,255,51}; //white
 	GXColor noColor = (GXColor) {0,0,0,0}; //blank
 	
-	_DrawSimpleBox(19, 426, 602, 602, 0, (GXColor){12,4,10,220}, (GXColor){255,35,55,255});
+	_DrawSimpleBox(19, 426, 602, 42, 0, (GXColor){12,4,10,220}, (GXColor){255,35,55,255});
 	
 	// Highlight selected
 	int i;
