@@ -1918,6 +1918,16 @@ static void _DrawTitleBar(uiDrawObj_t *evt) {
  // Preserve the artwork intact: panther, silver/red wordmark, Swiss/GameCube,
  // and its own neon lines. The game browser starts below this 108 px header.
  retroDrawHeader();
+ // Animate the two horizontal neon strips around the edition caption.
+ float phase = (float)(ticks_to_millisecs(gettime())%6000)*6.2831853f/6000.0f;
+ float upper = 350.0f + 125.0f*sinf(phase);
+ float lower = 350.0f - 125.0f*sinf(phase);
+ fxBegin();
+ fxFlare(upper,80,40,4,(GXColor){255,20,35,180});
+ fxFlare(upper,80,19,1.5f,(GXColor){255,250,240,255});
+ fxFlare(lower,103,40,4,(GXColor){255,20,35,180});
+ fxFlare(lower,103,19,1.5f,(GXColor){255,250,240,255});
+ drawInit();
 }
 
 // External
