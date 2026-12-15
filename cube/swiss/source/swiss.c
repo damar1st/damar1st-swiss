@@ -682,12 +682,12 @@ uiDrawObj_t* renderFileCarousel(file_handle** directory, int num_files, uiDrawOb
 // Draws all the files in the current dir.
 void drawFilesFullwidth(file_handle** directory, int num_files, uiDrawObj_t *containerPanel) {
 	int i = 0, j = 0;
-	current_view_start = MIN(MAX(0,curSelection-4/2),MAX(0,num_files-4));
-	current_view_end = MIN(num_files, current_view_start+4);
+	current_view_start = MIN(MAX(0,curSelection-7/2),MAX(0,num_files-7));
+	current_view_end = MIN(num_files, current_view_start+7);
 	drawCurrentDeviceCarousel(containerPanel);
 	int fileListBase = 105;
-	int scrollBarHeight = (4*70);
-	int scrollBarTabHeight = (int)((float)scrollBarHeight/(float)num_files);
+	int scrollBarHeight = (7*40);
+	int scrollBarTabHeight = num_files > 0 ? (int)((float)scrollBarHeight/(float)num_files) : 0;
 	if(num_files > 0) {
 		// Draw which directory we're in
 		sprintf(txtbuffer, "%s", getDevicePath(&curDir.name[0]));
@@ -697,15 +697,15 @@ void drawFilesFullwidth(file_handle** directory, int num_files, uiDrawObj_t *con
 		|| !fnmatch(&swissSettings.autoload[0], &curDir.name[0], FNM_PATHNAME)) {
 			DrawAddChild(containerPanel, DrawImage(TEX_STAR, ((getVideoMode()->fbWidth-30)-16), 80, 16, 16, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0));
 		}
-		if(num_files > 4) {
+		if(num_files > 7) {
 			uiDrawObj_t *scrollBar = DrawVertScrollBar(getVideoMode()->fbWidth-25, fileListBase, 16, scrollBarHeight, (float)((float)curSelection/(float)(num_files-1)),scrollBarTabHeight);
 			DrawAddChild(containerPanel, scrollBar);
 		}
 		for(i = current_view_start,j = 0; i<current_view_end; ++i,++j) {
 			lockFile(directory[i]);
 			populate_meta(directory[i]);
-			uiDrawObj_t *browserButton = DrawFileBrowserButtonMeta(190, fileListBase+(j*70),
-									getVideoMode()->fbWidth-30, fileListBase+(j*70)+56,
+			uiDrawObj_t *browserButton = DrawFileBrowserButtonMeta(190, fileListBase+(j*40),
+									getVideoMode()->fbWidth-30, fileListBase+(j*40)+38,
 									getRelativePath(directory[i]->name, curDir.name),
 									directory[i],
 									(i == curSelection) ? B_SELECTED:B_NOSELECT);
@@ -748,7 +748,7 @@ uiDrawObj_t* renderFileFullwidth(file_handle** directory, int num_files, uiDrawO
 				curSelection = num_files-1;
 			}
 			else {
-				curSelection = (curSelection - 4 < 0) ? 0 : curSelection - 4;
+				curSelection = (curSelection - 7 < 0) ? 0 : curSelection - 7;
 			}
 		}
 		if(padsButtonsHeld() & (BUTTON_RIGHT|BUTTON_R)) {
@@ -756,7 +756,7 @@ uiDrawObj_t* renderFileFullwidth(file_handle** directory, int num_files, uiDrawO
 				curSelection = 0;
 			}
 			else {
-				curSelection = (curSelection + 4 > num_files-1) ? num_files-1 : (curSelection + 4) % num_files;
+				curSelection = (curSelection + 7 > num_files-1) ? num_files-1 : (curSelection + 7) % num_files;
 			}
 		}
 		if(padsButtonsHeld() & BUTTON_CLAP) {
