@@ -682,30 +682,30 @@ uiDrawObj_t* renderFileCarousel(file_handle** directory, int num_files, uiDrawOb
 // Draws all the files in the current dir.
 void drawFilesFullwidth(file_handle** directory, int num_files, uiDrawObj_t *containerPanel) {
 	int i = 0, j = 0;
-	current_view_start = MIN(MAX(0,curSelection-FILES_PER_PAGE_FULLWIDTH/2),MAX(0,num_files-FILES_PER_PAGE_FULLWIDTH));
-	current_view_end = MIN(num_files, MAX(curSelection+(FILES_PER_PAGE_FULLWIDTH+1)/2,FILES_PER_PAGE_FULLWIDTH));
+	current_view_start = MIN(MAX(0,curSelection-4/2),MAX(0,num_files-4));
+	current_view_end = MIN(num_files, current_view_start+4);
 	drawCurrentDeviceCarousel(containerPanel);
 	int fileListBase = 105;
-	int scrollBarHeight = (FILES_PER_PAGE_FULLWIDTH*40);
+	int scrollBarHeight = (4*70);
 	int scrollBarTabHeight = (int)((float)scrollBarHeight/(float)num_files);
 	if(num_files > 0) {
 		// Draw which directory we're in
 		sprintf(txtbuffer, "%s", getDevicePath(&curDir.name[0]));
-		float scale = GetTextScaleToFitInWidthWithMax(txtbuffer, (getVideoMode()->fbWidth-60), .85);
-		DrawAddChild(containerPanel, DrawStyledLabel(30, 90, txtbuffer, scale, ALIGN_LEFT, defaultColor));
+		float scale = GetTextScaleToFitInWidthWithMax(txtbuffer, (getVideoMode()->fbWidth-220), .85);
+		DrawAddChild(containerPanel, DrawStyledLabel(190, 90, txtbuffer, scale, ALIGN_LEFT, defaultColor));
 		if(!strcmp(&swissSettings.autoload[0], &curDir.name[0])
 		|| !fnmatch(&swissSettings.autoload[0], &curDir.name[0], FNM_PATHNAME)) {
 			DrawAddChild(containerPanel, DrawImage(TEX_STAR, ((getVideoMode()->fbWidth-30)-16), 80, 16, 16, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0));
 		}
-		if(num_files > FILES_PER_PAGE_FULLWIDTH) {
+		if(num_files > 4) {
 			uiDrawObj_t *scrollBar = DrawVertScrollBar(getVideoMode()->fbWidth-25, fileListBase, 16, scrollBarHeight, (float)((float)curSelection/(float)(num_files-1)),scrollBarTabHeight);
 			DrawAddChild(containerPanel, scrollBar);
 		}
 		for(i = current_view_start,j = 0; i<current_view_end; ++i,++j) {
 			lockFile(directory[i]);
 			populate_meta(directory[i]);
-			uiDrawObj_t *browserButton = DrawFileBrowserButtonMeta(30, fileListBase+(j*40),
-									getVideoMode()->fbWidth-30, fileListBase+(j*40)+40,
+			uiDrawObj_t *browserButton = DrawFileBrowserButtonMeta(190, fileListBase+(j*70),
+									getVideoMode()->fbWidth-30, fileListBase+(j*70)+64,
 									getRelativePath(directory[i]->name, curDir.name),
 									directory[i],
 									(i == curSelection) ? B_SELECTED:B_NOSELECT);
@@ -748,7 +748,7 @@ uiDrawObj_t* renderFileFullwidth(file_handle** directory, int num_files, uiDrawO
 				curSelection = num_files-1;
 			}
 			else {
-				curSelection = (curSelection - FILES_PER_PAGE_FULLWIDTH < 0) ? 0 : curSelection - FILES_PER_PAGE_FULLWIDTH;
+				curSelection = (curSelection - 4 < 0) ? 0 : curSelection - 4;
 			}
 		}
 		if(padsButtonsHeld() & (BUTTON_RIGHT|BUTTON_R)) {
@@ -756,7 +756,7 @@ uiDrawObj_t* renderFileFullwidth(file_handle** directory, int num_files, uiDrawO
 				curSelection = 0;
 			}
 			else {
-				curSelection = (curSelection + FILES_PER_PAGE_FULLWIDTH > num_files-1) ? num_files-1 : (curSelection + FILES_PER_PAGE_FULLWIDTH) % num_files;
+				curSelection = (curSelection + 4 > num_files-1) ? num_files-1 : (curSelection + 4) % num_files;
 			}
 		}
 		if(padsButtonsHeld() & BUTTON_CLAP) {
@@ -2875,6 +2875,7 @@ void select_device(int type)
 	DrawDispose(deviceSelectBox);
 }
 
+extern volatile bool retroSidebar;
 void menu_loop()
 { 
 	while(padsButtonsHeld() & BUTTON_A) { VIDEO_WaitVSync (); }
@@ -2935,6 +2936,7 @@ void menu_loop()
 			else if(!fnmatch("*/games", curDir.name, FNM_PATHNAME | FNM_CASEFOLD | FNM_LEADING_DIR)) {
 				fileBrowserType = swissSettings.gameBrowserType;
 			}
+			retroSidebar = (fileBrowserType == BROWSER_FULLWIDTH);
 			switch(fileBrowserType) {
 				default:
 					filePanel = renderFileBrowser(getSortedDirEntries(), getSortedDirEntryCount(), filePanel);
@@ -2952,12 +2954,12 @@ void menu_loop()
 		}
 		else if (curMenuLocation==ON_OPTIONS) {
 			u32 btns = padsButtonsHeld();
-			while (!((btns=padsButtonsHeld()) & (BUTTON_B | BUTTON_A | BUTTON_RIGHT | BUTTON_LEFT | BUTTON_START))) {
+			while (!((btns=padsButtonsHeld()) & (BUTTON_B | BUTTON_A | BUTTON_RIGHT | BUTTON_LEFT | BUTTON_UP | BUTTON_DOWN | BUTTON_START))) {
 				VIDEO_WaitVSync();
 			}
 			
-			if(btns & BUTTON_LEFT){	curMenuSelection = (--curMenuSelection < 0) ? (MENU_MAX-1) : curMenuSelection;}
-			else if(btns & BUTTON_RIGHT){curMenuSelection = (curMenuSelection + 1) % MENU_MAX;	}
+			if(btns & (BUTTON_LEFT | BUTTON_UP)){	curMenuSelection = (--curMenuSelection < 0) ? (MENU_MAX-1) : curMenuSelection;}
+			else if(btns & (BUTTON_RIGHT | BUTTON_DOWN)){curMenuSelection = (curMenuSelection + 1) % MENU_MAX;	}
 
 			if(btns & BUTTON_A) {
 				//handle menu event

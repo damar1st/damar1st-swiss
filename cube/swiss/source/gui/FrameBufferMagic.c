@@ -1573,9 +1573,24 @@ uiDrawObj_t* DrawTitleBar()
 }
 
 // Internal
+volatile bool retroSidebar = false;
 static void _DrawMenuButtons(uiDrawObj_t *evt) {
 	
 	drawMenuButtonsEvent_t *data = (drawMenuButtonsEvent_t*)evt->data;
+	if(retroSidebar) {
+		const char *labels[] = {"Device", "Settings", "System info", "Refresh", "Exit"};
+		_DrawSimpleBox(19, 105, 154, 280, 0, (GXColor){10,8,15,230}, (GXColor){180,30,50,255});
+		for(int i=0;i<5;i++) {
+			int y=113+i*51;
+			bool selected=data->selection==i;
+			_DrawSimpleBox(26,y,140,43,0,selected?(GXColor){100,8,20,255}:(GXColor){18,18,26,230},selected?(GXColor){255,45,65,255}:(GXColor){80,80,95,220});
+			drawString(96,y+21,labels[i],0.65f,ALIGN_CENTER,defaultColor);
+		}
+		_DrawSimpleBox(19,426,602,42,0,(GXColor){12,4,10,220},(GXColor){255,35,55,255});
+		drawString(320,447,"A Select     B Menu / Back     START Recent",0.65f,ALIGN_CENTER,defaultColor);
+		return;
+	}
+
 	
 	GXColor fillColor = (GXColor) {255,255,255,51}; //white
 	GXColor noColor = (GXColor) {0,0,0,0}; //blank
