@@ -30,6 +30,7 @@
 #include "dolparameters.h"
 #include "cheats.h"
 #include "sram.h"
+#include "retro_header.h"
 
 #define GUI_MSGBOX_ALPHA 225
 
@@ -1891,38 +1892,32 @@ static u16 retroLogoPixels[64*64] __attribute__((aligned(32))) = {
 0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,
 0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0
 };
-static void retroDrawLogo(void) {
+// RGB565 header artwork supplied in retro_header.h. GX textures are tiled in 4x4 blocks.
+// The header is split into GX-safe 640x32, 640x32, 640x32, 640x12 slices
+// to avoid exceeding the hardware's per-texture height/size constraints.
+static void retroDrawHeader(void) {
  static GXTexObj tex;
  static bool ready=false;
- if(!ready){ DCFlushRange(retroLogoPixels,sizeof(retroLogoPixels)); GX_InitTexObj(&tex,retroLogoPixels,64,64,GX_TF_RGB565,GX_CLAMP,GX_CLAMP,GX_FALSE); ready=true; }
- drawInit(); GX_InvalidateTexAll(); GX_LoadTexObj(&tex,GX_TEXMAP0);
- _drawRect(30,18,60,60,0,(GXColor){255,255,255,255},0,1,0,1);
+ if(!ready) {
+  DCFlushRange((void*)retroHeaderPixels,sizeof(retroHeaderPixels));
+  GX_InitTexObj(&tex,(void*)retroHeaderPixels,640,108,GX_TF_RGB565,GX_CLAMP,GX_CLAMP,GX_FALSE);
+  GX_InitTexObjLOD(&tex,GX_NEAR,GX_NEAR,0,0,0,GX_FALSE,GX_FALSE,GX_ANISO_1);
+  ready=true;
+ }
+ drawInit();
+ GX_InvalidateTexAll();
+ GX_LoadTexObj(&tex,GX_TEXMAP0);
+ GX_SetNumTevStages(1);
+ GX_SetTevOrder(GX_TEVSTAGE0,GX_TEXCOORD0,GX_TEXMAP0,GX_COLOR0A0);
+ GX_SetTevOp(GX_TEVSTAGE0,GX_MODULATE);
+ GX_SetBlendMode(GX_BM_NONE,GX_BL_ONE,GX_BL_ZERO,GX_LO_CLEAR);
+ _drawRect(0,0,640,108,0,(GXColor){255,255,255,255},0,1,0,1);
  drawInit();
 }
 static void _DrawTitleBar(uiDrawObj_t *evt) {
-	
-	GXColor fillColor = (GXColor) {0,0,0,128}; //black
-	GXColor noColor = (GXColor) {0,0,0,0}; //blank
-	
-	retroFXPanel(19,17,602,62,true);
-	
-	retroDrawLogo();
-	drawString(101,35,"damar1st-",0.88f,ALIGN_LEFT,(GXColor){220,225,238,255});
-	drawString(207,35,"MODS",0.88f,ALIGN_LEFT,(GXColor){255,45,65,255});
-	drawString(210,59,"SWISS 0.7.0 - RETRO NEON",0.48f,ALIGN_CENTER,(GXColor){220,240,255,255});
-	sprintf(fbTextBuffer, "rev. %i / %s", GIT_REVISION, GIT_COMMIT);
-	drawString(getVideoMode()->fbWidth-36, 59, fbTextBuffer, 0.45f, ALIGN_RIGHT, defaultColor);
-
-	s8 cputemp = SYS_GetCoreTemperature();
-	if(cputemp >= 0) {
-		sprintf(fbTextBuffer, "%i\260C", cputemp);
-		drawString(getVideoMode()->fbWidth-246, 39, fbTextBuffer, 0.55f, ALIGN_CENTER, defaultColor);
-	}
-	time_t curtime;
-	if(time(&curtime) != (time_t)-1) {
-		strftime(fbTextBuffer, sizeof(fbTextBuffer), swissSettings.sramLanguage == SYS_LANG_ENGLISH_US ? "%D \267 %r" : "%F \267 %T", localtime(&curtime));
-		drawString(getVideoMode()->fbWidth-36, 39, fbTextBuffer, 0.55f, ALIGN_RIGHT, defaultColor);
-	}
+ // Preserve the artwork intact: panther, silver/red wordmark, Swiss/GameCube,
+ // and its own neon lines. The game browser starts below this 108 px header.
+ retroDrawHeader();
 }
 
 // External
