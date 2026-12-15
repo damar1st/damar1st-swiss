@@ -514,7 +514,7 @@ static void _DrawImageNow(int textureId, int x, int y, int width, int height, in
 			}
 			for(int i=-12;i<=12;i++) {
 				int endX=320+i*100;
-				GXColor c=(i%5==0)?(GXColor){20,125,155,255}:(GXColor){155,18,55,255};
+				GXColor c=(i%5==0)?(GXColor){14,85,110,255}:(GXColor){105,12,38,255};
 				GX_Begin(GX_QUADS,GX_VTXFMT0,4);
 				GX_Position3f32(319.0f,250.0f,0); GX_Color4u8(25,5,18,255); GX_TexCoord2f32(0,0);
 				GX_Position3f32(321.0f,250.0f,0); GX_Color4u8(25,5,18,255); GX_TexCoord2f32(0,0);
@@ -524,7 +524,7 @@ static void _DrawImageNow(int textureId, int x, int y, int width, int height, in
 			}
 			for(int i=1;i<=12;i++) {
 				int y=250+i*i*230/144;
-				int red=45+i*12;
+				int red=25+i*8;
 				_drawRect(0,y-1,640,3,0,(GXColor){red/3,5,red/8,255},0,0,0,0);
 				_drawRect(0,y,640,1,0,(GXColor){red,18,red/3,255},0,0,0,0);
 			}
@@ -1595,16 +1595,26 @@ static void _DrawMenuButtons(uiDrawObj_t *evt) {
 	
 	drawMenuButtonsEvent_t *data = (drawMenuButtonsEvent_t*)evt->data;
 	if(retroSidebar) {
+		drawInit();
 		const char *labels[] = {"Device", "Settings", "System info", "Refresh", "Exit"};
-		_DrawSimpleBox(19, 105, 154, 280, 0, (GXColor){10,8,15,230}, (GXColor){180,30,50,255});
+		_DrawSimpleBox(19, 105, 154, 280, 0, (GXColor){10,8,15,255}, (GXColor){180,30,50,255});
 		for(int i=0;i<5;i++) {
 			int y=113+i*51;
+			drawInit();
 			bool selected=data->selection==i;
 			_DrawSimpleBox(26,y,140,43,0,selected?(GXColor){25,5,12,255}:(GXColor){5,5,10,245},selected?(GXColor){255,65,80,255}:(GXColor){105,105,115,255});
 			const int icons[] = {TEX_BTNDEVICE,TEX_BTNSETTINGS,TEX_BTNINFO,TEX_BTNREFRESH,TEX_BTNEXIT};
+			drawInit();
 			_DrawImageNow(icons[i], 34, y+10, 23, 23, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
 			drawString(64,y+21,labels[i],0.58f,ALIGN_LEFT,defaultColor);
 		}
+		drawInit();
+		GX_SetNumTevStages(1);
+		GX_SetTevOrder(GX_TEVSTAGE0,GX_TEXCOORDNULL,GX_TEXMAP_NULL,GX_COLOR0A0);
+		GX_SetTevOp(GX_TEVSTAGE0,GX_PASSCLR);
+		GX_SetBlendMode(GX_BM_NONE,GX_BL_ONE,GX_BL_ZERO,GX_LO_CLEAR);
+		_drawRect(19,426,602,42,0,(GXColor){8,5,12,255},0,0,0,0);
+		drawInit();
 		_DrawSimpleBox(19,426,602,42,0,(GXColor){12,4,10,220},(GXColor){255,35,55,255});
 		drawString(320,447,"A Select     B Menu / Back     START Recent",0.65f,ALIGN_CENTER,defaultColor);
 		return;
