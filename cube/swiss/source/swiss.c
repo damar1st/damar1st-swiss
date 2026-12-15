@@ -705,7 +705,7 @@ void drawFilesFullwidth(file_handle** directory, int num_files, uiDrawObj_t *con
 			lockFile(directory[i]);
 			populate_meta(directory[i]);
 			uiDrawObj_t *browserButton = DrawFileBrowserButtonMeta(190, fileListBase+(j*70),
-									getVideoMode()->fbWidth-30, fileListBase+(j*70)+64,
+									getVideoMode()->fbWidth-30, fileListBase+(j*70)+56,
 									getRelativePath(directory[i]->name, curDir.name),
 									directory[i],
 									(i == curSelection) ? B_SELECTED:B_NOSELECT);

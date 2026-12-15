@@ -1312,23 +1312,23 @@ static void _DrawFileBrowserButton(uiDrawObj_t *evt) {
 				GX_LoadTexObj(texObj, GX_TEXMAP0);
 				GX_LoadTexObj(&bannerMaskTexObj, GX_TEXMAP1);
 				GX_Begin(GX_QUADS, GX_VTXFMT0, 4);
-					GX_Position3f32((float) data->x1+7,(float) data->y1+4, 0.0f );
+					GX_Position3f32((float) data->x1+7,(float) data->y1+(data->y2-data->y1-32)/2, 0.0f );
 					GX_Color4u8(255, 255, 255, data->alpha);
 					GX_TexCoord2f32(0.0f,0.0f);
-					GX_Position3f32((float) (data->x1+7+96),(float) data->y1+4,0.0f );
+					GX_Position3f32((float) (data->x1+7+96),(float) data->y1+(data->y2-data->y1-32)/2,0.0f );
 					GX_Color4u8(255, 255, 255, data->alpha);
 					GX_TexCoord2f32(1.0f,0.0f);
-					GX_Position3f32((float) (data->x1+7+96),(float) (data->y1+4+32),0.0f );
+					GX_Position3f32((float) (data->x1+7+96),(float) (data->y1+(data->y2-data->y1-32)/2+32),0.0f );
 					GX_Color4u8(255, 255, 255, data->alpha);
 					GX_TexCoord2f32(1.0f,1.0f);
-					GX_Position3f32((float) data->x1+7,(float) (data->y1+4+32),0.0f );
+					GX_Position3f32((float) data->x1+7,(float) (data->y1+(data->y2-data->y1-32)/2+32),0.0f );
 					GX_Color4u8(255, 255, 255, data->alpha);
 					GX_TexCoord2f32(0.0f,1.0f);
 				GX_End();
 				
 				if(data->isAutoLoadEntry) {
 					drawInit();
-					_DrawImageNow(TEX_STAR, data->x1+7+96-16, data->y1+4, 16, 16, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
+					_DrawImageNow(TEX_STAR, data->x1+7+96-16, data->y1+(data->y2-data->y1-32)/2, 16, 16, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
 				}
 			}
 			if(file->meta->regionTexObj) {
