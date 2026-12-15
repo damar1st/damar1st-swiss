@@ -2948,7 +2948,7 @@ void menu_loop()
 					filePanel = renderFileFullwidth(getSortedDirEntries(), getSortedDirEntryCount(), filePanel);
 					break;
 			}
-			while(padsButtonsHeld() & (BUTTON_B | BUTTON_A | BUTTON_RIGHT | BUTTON_LEFT | BUTTON_START)) {
+			while(padsButtonsHeld() & (BUTTON_B | BUTTON_A | BUTTON_RIGHT | BUTTON_LEFT | BUTTON_UP | BUTTON_DOWN | BUTTON_START)) {
 				VIDEO_WaitVSync (); 
 			}
 		}
@@ -3002,7 +3002,8 @@ void menu_loop()
 			if((btns & BUTTON_START) && swissSettings.recentListLevel > 0) {
 				select_recent_entry();
 			}
-			while(padsButtonsHeld() & (BUTTON_B | BUTTON_A | BUTTON_RIGHT | BUTTON_LEFT | BUTTON_START)) {
+			// Consume vertical input too: one sidebar step per press.
+			while(padsButtonsHeld() & (BUTTON_B | BUTTON_A | BUTTON_RIGHT | BUTTON_LEFT | BUTTON_UP | BUTTON_DOWN | BUTTON_START)) {
 				VIDEO_WaitVSync (); 
 			}
 		}
