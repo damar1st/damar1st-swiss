@@ -438,6 +438,11 @@ int main(int argc, char *argv[])
 				devices[DEVICE_CUR]=sd;
 			}
 			memcpy(&curDir,sd->initial,sizeof(file_handle));
+			file_handle games = curDir;
+			if(concat_path(games.name, sd->initial->name, "games") < PATHNAME_MAX &&
+			   sd->statFile && !sd->statFile(&games) && games.fileType == IS_DIR) {
+				curDir = games;
+			}
 			needsDeviceChange=0;
 			needsRefresh=1;
 			DrawLoadBackdrop(sd);
