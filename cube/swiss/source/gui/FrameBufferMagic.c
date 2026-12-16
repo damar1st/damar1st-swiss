@@ -533,15 +533,47 @@ static void retroFXPanel(int x,int y,int w,int h,bool active) {
  fxBegin();
  int px[]={x+9,x+w-12,x+w,x+w,x+w-9,x+9,x,x};
  int py[]={y,y,y+10,y+h-9,y+h,y+h,y+h-9,y+9};
- GX_Begin(GX_TRIANGLEFAN,GX_VTXFMT0,10);
- fxVertex(x+w/2,y+h/2,(GXColor){4,4,9,255});
- for(int i=0;i<=8;i++) fxVertex(px[i%8],py[i%8],py[i%8]==y?(GXColor){48,49,56,255}:(GXColor){12,12,17,255});
- GX_End();
- for(int pass=0;pass<(active?3:1);pass++){
-  GX_SetLineWidth(pass==0&&active?36:pass==1?18:6,GX_TO_ZERO);
-  GXColor c=active?(pass==0?(GXColor){255,0,20,45}:pass==1?(GXColor){255,20,40,150}:(GXColor){255,110,115,255}):(GXColor){110,110,110,255};
+ if(active) {
+  // Keep the existing selected state and its animated red/white glow.
+  GX_Begin(GX_TRIANGLEFAN,GX_VTXFMT0,10);
+  fxVertex(x+w/2,y+h/2,(GXColor){4,4,9,255});
+  for(int i=0;i<=8;i++) fxVertex(px[i%8],py[i%8],py[i%8]==y?(GXColor){48,49,56,255}:(GXColor){12,12,17,255});
+  GX_End();
+  for(int pass=0;pass<3;pass++){
+   GX_SetLineWidth(pass==0?36:pass==1?18:6,GX_TO_ZERO);
+   GXColor c=pass==0?(GXColor){255,0,20,45}:pass==1?(GXColor){255,20,40,150}:(GXColor){255,110,115,255};
+   GX_Begin(GX_LINESTRIP,GX_VTXFMT0,9);
+   for(int i=0;i<=8;i++) fxVertex(px[i%8],py[i%8],c);
+   GX_End();
+  }
+ } else {
+  // Neutral anthracite face with a two-tone, raised silver bevel.
+  int ix[]={x+10,x+w-13,x+w-3,x+w-3,x+w-10,x+10,x+3,x+3};
+  int iy[]={y+3,y+3,y+11,y+h-10,y+h-3,y+h-3,y+h-10,y+10};
+  const u8 outer[]={193,193,122,82,72,72,101,151};
+  const u8 inner[]={96,96,63,44,50,50,58,79};
+  const u8 face[]={64,64,43,24,20,20,24,43};
+  GX_Begin(GX_TRIANGLESTRIP,GX_VTXFMT0,18);
+  for(int i=0;i<=8;i++){
+   int j=i%8;
+   fxVertex(px[j],py[j],(GXColor){outer[j],outer[j],outer[j],255});
+   fxVertex(ix[j],iy[j],(GXColor){inner[j],inner[j],inner[j],255});
+  }
+  GX_End();
+  GX_Begin(GX_TRIANGLEFAN,GX_VTXFMT0,10);
+  fxVertex(x+w/2,y+h/2,(GXColor){23,23,23,255});
+  for(int i=0;i<=8;i++){
+   int j=i%8;
+   fxVertex(ix[j],iy[j],(GXColor){face[j],face[j],face[j],255});
+  }
+  GX_End();
+  GX_SetLineWidth(6,GX_TO_ZERO);
   GX_Begin(GX_LINESTRIP,GX_VTXFMT0,9);
-  for(int i=0;i<=8;i++) fxVertex(px[i%8],py[i%8],c);
+  for(int i=0;i<=8;i++){
+   int j=i%8;
+   u8 c=outer[j];
+   fxVertex(px[j],py[j],(GXColor){c,c,c,255});
+  }
   GX_End();
  }
  GX_SetLineWidth(6,GX_TO_ZERO);
@@ -1906,8 +1938,6 @@ static u16 retroLogoPixels[64*64] __attribute__((aligned(32))) = {
 0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0
 };
 // RGB565 header artwork supplied in retro_header.h. GX textures are tiled in 4x4 blocks.
-// The header is split into GX-safe 640x32, 640x32, 640x32, 640x12 slices
-// to avoid exceeding the hardware's per-texture height/size constraints.
 static void retroDrawHeader(void) {
  static GXTexObj tex;
  static bool ready=false;
@@ -1959,7 +1989,7 @@ static void _DrawMenuButtons(uiDrawObj_t *evt) {
 	if(retroSidebar) {
 		drawInit();
 		const char *labels[] = {"Device", "Settings", "System info", "Refresh", "Exit"};
-		_DrawSimpleBox(19, 105, 154, 280, 0, (GXColor){10,8,15,255}, (GXColor){180,30,50,255});
+		_DrawSimpleBox(19, 105, 154, 280, 0, (GXColor){14,14,14,255}, (GXColor){180,30,50,255});
 		for(int i=0;i<5;i++) {
 			int y=113+i*51;
 			drawInit();
