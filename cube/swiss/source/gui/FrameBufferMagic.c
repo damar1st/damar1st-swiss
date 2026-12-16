@@ -518,6 +518,17 @@ static void fxFlare(float x,float y,float rx,float ry,GXColor c) {
  }
  GX_End();
 }
+static void retroFooterHighlights(int x,int y,int w,int h,unsigned period,float offset) {
+ float phase = (float)(ticks_to_millisecs(gettime())%period)*6.2831853f/(float)period + offset;
+ float a = x+w*(0.5f+0.32f*sinf(phase));
+ float b = x+w*(0.5f-0.32f*sinf(phase));
+ fxBegin();
+ fxFlare(a,y,42,5,(GXColor){255,20,35,180});
+ fxFlare(a,y,20,1.8f,(GXColor){255,250,240,255});
+ fxFlare(b,y+h,42,5,(GXColor){255,20,35,180});
+ fxFlare(b,y+h,20,1.8f,(GXColor){255,250,240,255});
+ drawInit();
+}
 static void retroFXPanel(int x,int y,int w,int h,bool active) {
  fxBegin();
  int px[]={x+9,x+w-12,x+w,x+w,x+w-9,x+9,x,x};
@@ -1612,6 +1623,8 @@ static void _DrawTransparentBox(uiDrawObj_t *evt) {
 	GXColor borderColor = (GXColor) {190,65,78,GUI_MSGBOX_ALPHA}; //Silver
 	
 	_DrawSimpleBox( data->x1, data->y1, data->x2-data->x1, data->y2-data->y1, 0, data->backfill, borderColor);
+ if(data->x1==27 && data->y1==392 && data->y2==423)
+  retroFooterHighlights(data->x1,data->y1,data->x2-data->x1,data->y2-data->y1,7400,0.8f);
 }
 
 // External
@@ -1973,6 +1986,7 @@ static void _DrawMenuButtons(uiDrawObj_t *evt) {
 		_drawRect(19,426,602,42,0,(GXColor){8,5,12,255},0,0,0,0);
 		drawInit();
 		_DrawSimpleBox(19,426,602,42,0,(GXColor){12,4,10,220},(GXColor){255,35,55,255});
+		retroFooterHighlights(19,426,602,42,9100,2.1f);
 		retroButton(74,447,(GXColor){35,210,65,255});
 		drawString(74,447,"A",0.75f,ALIGN_CENTER,(GXColor){255,255,255,255});
 		drawString(91,447,"Select",0.65f,ALIGN_LEFT,defaultColor);
