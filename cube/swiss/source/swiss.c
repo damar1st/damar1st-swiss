@@ -142,7 +142,7 @@ void ogc_video__reset()
 }
 
 void drawCurrentDevice(uiDrawObj_t *containerPanel) {
-	uiDrawObj_t *bgBox = DrawTransparentBox(30, 100, 135, 200);	// Device icon + slot box
+	uiDrawObj_t *bgBox = DrawTransparentBox(30, 115, 135, 210);	// Device icon + slot box
 	DrawAddChild(containerPanel, bgBox);
 	// Draw the device image
 	float scale = 1.0f;
@@ -154,7 +154,7 @@ void drawCurrentDevice(uiDrawObj_t *containerPanel) {
 	int scaledWidth = devices[DEVICE_CUR]->deviceTexture.realWidth*scale;
 	int scaledHeight = devices[DEVICE_CUR]->deviceTexture.realHeight*scale;
 	uiDrawObj_t *devImageLabel = DrawImage(devices[DEVICE_CUR]->deviceTexture.textureId
-				, 30 + ((135-30) / 2) - (scaledWidth/2), 92 + ((200-100) /2) - (scaledHeight/2)	// center x,y
+				, 30 + ((135-30) / 2) - (scaledWidth/2), 104 + ((210-115) /2) - (scaledHeight/2)	// center x,y
 				, scaledWidth, scaledHeight, // scaled image
 				0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
 	DrawAddChild(containerPanel, devImageLabel);
@@ -174,7 +174,7 @@ void drawCurrentDevice(uiDrawObj_t *containerPanel) {
 		sprintf(txtbuffer, "%s", "Hi Speed Port");
 	else
 		sprintf(txtbuffer, "%s", "Unknown");
-	uiDrawObj_t *devLocationLabel = DrawStyledLabel(30 + ((135-30) / 2), 195, txtbuffer, 0.65f, ALIGN_CENTER, defaultColor);
+	uiDrawObj_t *devLocationLabel = DrawStyledLabel(30 + ((135-30) / 2), 205, txtbuffer, 0.65f, ALIGN_CENTER, defaultColor);
 	DrawAddChild(containerPanel, devLocationLabel);
 	
 	device_info *info = devices[DEVICE_CUR]->info(devices[DEVICE_CUR]->initial);
