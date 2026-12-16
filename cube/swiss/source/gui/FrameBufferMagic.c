@@ -536,8 +536,8 @@ static void retroFXPanel(int x,int y,int w,int h,bool active) {
  if(active) {
   // Keep the existing selected state and its animated red/white glow.
   GX_Begin(GX_TRIANGLEFAN,GX_VTXFMT0,10);
-  fxVertex(x+w/2,y+h/2,(GXColor){4,4,9,255});
-  for(int i=0;i<=8;i++) fxVertex(px[i%8],py[i%8],py[i%8]==y?(GXColor){48,49,56,255}:(GXColor){12,12,17,255});
+  fxVertex(x+w/2,y+h/2,(GXColor){4,4,9,195});
+  for(int i=0;i<=8;i++) fxVertex(px[i%8],py[i%8],py[i%8]==y?(GXColor){48,49,56,205}:(GXColor){12,12,17,195});
   GX_End();
   for(int pass=0;pass<3;pass++){
    GX_SetLineWidth(pass==0?36:pass==1?18:6,GX_TO_ZERO);
@@ -561,10 +561,10 @@ static void retroFXPanel(int x,int y,int w,int h,bool active) {
   }
   GX_End();
   GX_Begin(GX_TRIANGLEFAN,GX_VTXFMT0,10);
-  fxVertex(x+w/2,y+h/2,(GXColor){23,23,23,255});
+  fxVertex(x+w/2,y+h/2,(GXColor){23,23,23,190});
   for(int i=0;i<=8;i++){
    int j=i%8;
-   fxVertex(ix[j],iy[j],(GXColor){face[j],face[j],face[j],255});
+   fxVertex(ix[j],iy[j],(GXColor){face[j],face[j],face[j],195});
   }
   GX_End();
   GX_SetLineWidth(6,GX_TO_ZERO);
@@ -623,27 +623,29 @@ static void _DrawImageNow(int textureId, int x, int y, int width, int height, in
 			GX_SetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
 			_drawRect(0, 0, 640, 480, 0, (GXColor){7,7,13,255}, 0,0,0,0);
 			// Perspective floor: converging rays and progressively spaced crossbars.
-			for(int y=250; y<480; y+=2) {
-				int light=(y-250)*12/230;
+			for(int y=120; y<480; y+=2) {
+				int light=(y-120)*12/360;
 				_drawRect(0,y,640,2,0,(GXColor){10+light,5,15+light,255},0,0,0,0);
 			}
 			for(int i=-12;i<=12;i++) {
 				int endX=320+i*100;
 				GXColor c=(i%5==0)?(GXColor){14,85,110,255}:(GXColor){105,12,38,255};
 				GX_Begin(GX_QUADS,GX_VTXFMT0,4);
-				GX_Position3f32(319.0f,250.0f,0); GX_Color4u8(25,5,18,255); GX_TexCoord2f32(0,0);
-				GX_Position3f32(321.0f,250.0f,0); GX_Color4u8(25,5,18,255); GX_TexCoord2f32(0,0);
+				GX_Position3f32(319.0f,120.0f,0); GX_Color4u8(25,5,18,255); GX_TexCoord2f32(0,0);
+				GX_Position3f32(321.0f,120.0f,0); GX_Color4u8(25,5,18,255); GX_TexCoord2f32(0,0);
 				GX_Position3f32(endX+2,480,0); GX_Color4u8(c.r,c.g,c.b,255); GX_TexCoord2f32(0,0);
 				GX_Position3f32(endX-2,480,0); GX_Color4u8(c.r,c.g,c.b,255); GX_TexCoord2f32(0,0);
 				GX_End();
 			}
 			for(int i=1;i<=12;i++) {
-				int y=250+i*i*230/144;
+				int y=120+i*i*360/144;
 				int red=25+i*8;
 				_drawRect(0,y-1,640,3,0,(GXColor){red/3,5,red/8,255},0,0,0,0);
 				_drawRect(0,y,640,1,0,(GXColor){red,18,red/3,255},0,0,0,0);
 			}
 			fxBegin();
+ fxFlare(100,190,115,65,(GXColor){30,100,255,125});
+ fxFlare(520,260,150,80,(GXColor){155,35,220,125});
  fxFlare(45,405,85,32,(GXColor){20,170,255,170});
  fxFlare(340,438,90,25,(GXColor){170,45,255,140});
  fxFlare(590,465,65,25,(GXColor){255,105,20,145});
@@ -1940,10 +1942,23 @@ static u16 retroLogoPixels[64*64] __attribute__((aligned(32))) = {
 // RGB565 header artwork supplied in retro_header.h. GX textures are tiled in 4x4 blocks.
 static void retroDrawHeader(void) {
  static GXTexObj tex;
+ static u16 enhancedHeader[640*108] __attribute__((aligned(32)));
  static bool ready=false;
  if(!ready) {
-  DCFlushRange((void*)retroHeaderPixels,sizeof(retroHeaderPixels));
-  GX_InitTexObj(&tex,(void*)retroHeaderPixels,640,108,GX_TF_RGB565,GX_CLAMP,GX_CLAMP,GX_FALSE);
+  for(int y=0;y<108;y++) for(int x=0;x<640;x++) {
+   int i=((y/4)*160+x/4)*16+(y%4)*4+x%4;
+   u16 v=retroHeaderPixels[i];
+   if(x<174 && y<102) {
+    int r=v>>11,g=(v>>5)&63,b=v&31;
+    if(r>g/2+3 && r> b+3) { r=r*3/2+3; g+=4; b+=3; }
+    else if(r+g+b>3) {r+=2;g+=4;b+=2;}
+    if(r>31)r=31; if(g>63)g=63; if(b>31)b=31;
+    v=(r<<11)|(g<<5)|b;
+   }
+   enhancedHeader[i]=v;
+  }
+  DCFlushRange(enhancedHeader,sizeof(enhancedHeader));
+  GX_InitTexObj(&tex,enhancedHeader,640,108,GX_TF_RGB565,GX_CLAMP,GX_CLAMP,GX_FALSE);
   GX_InitTexObjLOD(&tex,GX_NEAR,GX_NEAR,0,0,0,GX_FALSE,GX_FALSE,GX_ANISO_1);
   ready=true;
  }
@@ -1966,6 +1981,10 @@ static void _DrawTitleBar(uiDrawObj_t *evt) {
  float upper = 350.0f + 125.0f*sinf(phase);
  float lower = 350.0f - 125.0f*sinf(phase);
  fxBegin();
+ float eyePulse=0.5f+0.5f*sinf(phase*2.0f);
+ fxFlare(98,24,7,5,(GXColor){255,145,15,(u8)(45+90*eyePulse)});
+ fxFlare(107,30,4,3,(GXColor){255,240,100,(u8)(35+85*eyePulse)});
+ fxFlare(141,33,5,4,(GXColor){255,165,20,(u8)(45+90*eyePulse)});
  fxFlare(upper,80,40,4,(GXColor){255,20,35,180});
  fxFlare(upper,80,19,1.5f,(GXColor){255,250,240,255});
  fxFlare(lower,103,40,4,(GXColor){255,20,35,180});
@@ -1989,7 +2008,7 @@ static void _DrawMenuButtons(uiDrawObj_t *evt) {
 	if(retroSidebar) {
 		drawInit();
 		const char *labels[] = {"Device", "Settings", "System info", "Refresh", "Exit"};
-		_DrawSimpleBox(19, 105, 154, 280, 0, (GXColor){14,14,14,255}, (GXColor){180,30,50,255});
+		_DrawSimpleBox(19, 105, 154, 280, 0, (GXColor){14,14,14,100}, (GXColor){180,30,50,255});
 		for(int i=0;i<5;i++) {
 			int y=113+i*51;
 			drawInit();
