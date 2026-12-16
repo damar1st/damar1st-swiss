@@ -494,9 +494,9 @@ uiDrawObj_t* settings_draw_page(int page_num, int option, ConfigEntry *gameConfi
 	}
 	else if(page_num == PAGE_INTERFACE) {
 		DrawAddChild(page, DrawLabel(page_x_ofs_key, 77, "Interface Settings (3/7):"));
-		drawSettingEntryString(page, &page_y_ofs, "File Browser Type:", fileBrowserTypeStr[swissSettings.fileBrowserType], option == SET_FILEBROWSER_TYPE, true);
-		drawSettingEntryString(page, &page_y_ofs, "File Browser Type for apps:", fileBrowserTypeStr[swissSettings.appsBrowserType], option == SET_APPSBROWSER_TYPE, true);
-		drawSettingEntryString(page, &page_y_ofs, "File Browser Type for games:", fileBrowserTypeStr[swissSettings.gameBrowserType], option == SET_GAMEBROWSER_TYPE, true);
+		drawSettingEntryString(page, &page_y_ofs, "File Browser Type:", "damar1st MODS", option == SET_FILEBROWSER_TYPE, false);
+		drawSettingEntryString(page, &page_y_ofs, "File Browser Type for apps:", "damar1st MODS", option == SET_APPSBROWSER_TYPE, false);
+		drawSettingEntryString(page, &page_y_ofs, "File Browser Type for games:", "damar1st MODS", option == SET_GAMEBROWSER_TYPE, false);
 		drawSettingEntryBoolean(page, &page_y_ofs, "File Management:", swissSettings.enableFileManagement, option == SET_FILE_MGMT, true);
 		drawSettingEntryString(page, &page_y_ofs, "Recent List:", recentListLevelStr[swissSettings.recentListLevel], option == SET_RECENT_LIST, true);
 		drawSettingEntryBoolean(page, &page_y_ofs, "Show hidden files:", swissSettings.showHiddenFiles, option == SET_SHOW_HIDDEN, true);
@@ -867,16 +867,13 @@ void settings_toggle(int page, int option, int direction, ConfigEntry *gameConfi
 	else if(page == PAGE_INTERFACE) {
 		switch(option) {
 			case SET_FILEBROWSER_TYPE:
-				swissSettings.fileBrowserType += direction;
-				swissSettings.fileBrowserType = (swissSettings.fileBrowserType + BROWSER_MAX) % BROWSER_MAX;
+				swissSettings.fileBrowserType = BROWSER_FULLWIDTH;
 			break;
 			case SET_APPSBROWSER_TYPE:
-				swissSettings.appsBrowserType += direction;
-				swissSettings.appsBrowserType = (swissSettings.appsBrowserType + BROWSER_MAX) % BROWSER_MAX;
+				swissSettings.appsBrowserType = BROWSER_FULLWIDTH;
 			break;
 			case SET_GAMEBROWSER_TYPE:
-				swissSettings.gameBrowserType += direction;
-				swissSettings.gameBrowserType = (swissSettings.gameBrowserType + BROWSER_MAX) % BROWSER_MAX;
+				swissSettings.gameBrowserType = BROWSER_FULLWIDTH;
 			break;
 			case SET_FILE_MGMT:
 				swissSettings.enableFileManagement ^= 1;
