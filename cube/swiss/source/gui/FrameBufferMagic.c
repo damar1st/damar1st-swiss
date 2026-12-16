@@ -1486,7 +1486,7 @@ static void _DrawFileBrowserButton(uiDrawObj_t *evt) {
 			}
 			if(file->meta->regionTexObj) {
 				drawInit();
-				_DrawTexObjNow(file->meta->regionTexObj, data->x2 - 39, data->y1+borderSize+1, 32, 20, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
+				_DrawImageNow(TEX_GCDVDSMALL, data->x2 - 39, data->y1+borderSize+1, 32, 20, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
 			} else {
 				drawString(data->x2-(borderSize+3), data->y1+borderSize+10, file->meta->osType, 0.6f, ALIGN_RIGHT, defaultColor);
 			}
@@ -1962,6 +1962,8 @@ static void retroDrawHeader(void) {
    u16 v=retroHeaderPixels[i];
    if(x<174 && y<102) {
     int r=v>>11,g=(v>>5)&63,b=v&31;
+    // Spatial mask for the remaining oval arc, outside the panther silhouette.
+    if((x>=48 && x<=146 && y>=84 && y>=98-((x-96)*(x-96))/150) || (x<18 && y>=78) || (x>=148 && y>=89) || (y<9 && x<110)) {r=0;g=0;b=0;}
     // Remove the residual orange oval, preserving yellow claws and red contours.
     if(r>12 && g>7 && g<r*1.35f && g>r*0.42f && b<r/2 && (y<17 || y>82)) {r=0;g=0;b=0;}
     if(r>g/2+3 && r> b+3) { r=r*3/2+3; g+=4; b+=3; }
