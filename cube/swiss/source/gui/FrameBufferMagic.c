@@ -1954,29 +1954,10 @@ static u16 retroLogoPixels[64*64] __attribute__((aligned(32))) = {
 // RGB565 header artwork supplied in retro_header.h. GX textures are tiled in 4x4 blocks.
 static void retroDrawHeader(void) {
  static GXTexObj tex;
- static u16 enhancedHeader[640*108] __attribute__((aligned(32)));
  static bool ready=false;
  if(!ready) {
-  for(int y=0;y<108;y++) for(int x=0;x<640;x++) {
-   int i=((y/4)*160+x/4)*16+(y%4)*4+x%4;
-   u16 v=retroHeaderPixels[i];
-   if(x<174 && y<102) {
-    int r=v>>11,g=(v>>5)&63,b=v&31;
-    // Clean isolated remnants along the lower and outer silhouette.
-    if((x>=24 && x<=39 && y>=85 && y<=95 && r>g/2 && g>7 && b<r/2) || (x>=90 && x<=125 && y>=91 && r>g/2 && g>7 && b<r/2) || (x<15 && y>=65 && r>g/2 && g>7 && b<r/2)) {r=0;g=0;b=0;}
-    // Spatial mask for the remaining oval arc, outside the panther silhouette.
-    if((x>=48 && x<=146 && y>=84 && y>=98-((x-96)*(x-96))/150) || (x<18 && y>=78) || (x>=148 && y>=89) || (y<9 && x<110)) {r=0;g=0;b=0;}
-    // Remove the residual orange oval, preserving yellow claws and red contours.
-    if(r>12 && g>7 && g<r*1.35f && g>r*0.42f && b<r/2 && (y<17 || y>82)) {r=0;g=0;b=0;}
-    if(r>g/2+3 && r> b+3) { r=r*3/2+3; g+=4; b+=3; }
-    else if(r+g+b>3) {r+=2;g+=4;b+=2;}
-    if(r>31)r=31; if(g>63)g=63; if(b>31)b=31;
-    v=(r<<11)|(g<<5)|b;
-   }
-   enhancedHeader[i]=v;
-  }
-  DCFlushRange(enhancedHeader,sizeof(enhancedHeader));
-  GX_InitTexObj(&tex,enhancedHeader,640,108,GX_TF_RGB565,GX_CLAMP,GX_CLAMP,GX_FALSE);
+  DCFlushRange((void*)retroHeaderPixels,sizeof(retroHeaderPixels));
+  GX_InitTexObj(&tex,(void*)retroHeaderPixels,640,108,GX_TF_RGB565,GX_CLAMP,GX_CLAMP,GX_FALSE);
   GX_InitTexObjLOD(&tex,GX_NEAR,GX_NEAR,0,0,0,GX_FALSE,GX_FALSE,GX_ANISO_1);
   ready=true;
  }
@@ -2000,10 +1981,10 @@ static void _DrawTitleBar(uiDrawObj_t *evt) {
  float lower = 350.0f - 125.0f*sinf(phase);
  fxBegin();
  float eyePulse=0.5f+0.5f*sinf(phase*2.0f);
- fxFlare(102,29,8,6,(GXColor){255,145,15,(u8)(80+140*eyePulse)});
- fxFlare(102,29,3,2,(GXColor){255,245,120,(u8)(90+140*eyePulse)});
- fxFlare(135,34,7,5,(GXColor){255,165,20,(u8)(80+140*eyePulse)});
- fxFlare(135,34,2.5f,2,(GXColor){255,245,120,(u8)(90+140*eyePulse)});
+ fxFlare(100,25,8,6,(GXColor){255,145,15,(u8)(80+140*eyePulse)});
+ fxFlare(100,25,3,2,(GXColor){255,245,120,(u8)(90+140*eyePulse)});
+ fxFlare(134,33,7,5,(GXColor){255,165,20,(u8)(80+140*eyePulse)});
+ fxFlare(134,33,2.5f,2,(GXColor){255,245,120,(u8)(90+140*eyePulse)});
  fxFlare(upper,80,40,4,(GXColor){255,20,35,180});
  fxFlare(upper,80,19,1.5f,(GXColor){255,250,240,255});
  fxFlare(lower,103,40,4,(GXColor){255,20,35,180});
