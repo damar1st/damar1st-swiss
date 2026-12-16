@@ -427,9 +427,26 @@ int main(int argc, char *argv[])
 		print_debug("Autoload entry detected [%s]\n", swissSettings.autoload);
 		find_existing_entry(&swissSettings.autoload[0], true);
 	}
-	else if(swissSettings.recent[0][0] && swissSettings.recentListLevel > 1) {
-		find_existing_entry(&swissSettings.recent[0][0], false);
+	else {
+		// Prefer SD on startup; keep explicit autoload and manual device selection.
+		for(int j=0;j<3;j++) {
+			DEVICEHANDLER_INTERFACE *sd = j==0 ? &__device_sd_c : j==1 ? &__device_sd_b : &__device_sd_a;
+			if(!deviceHandler_getDeviceAvailable(sd)) continue;
+			if(devices[DEVICE_CUR] != sd) {
+				if(sd->init(sd->initial)) continue;
+				if(devices[DEVICE_CUR]) devices[DEVICE_CUR]->deinit(devices[DEVICE_CUR]->initial);
+				devices[DEVICE_CUR]=sd;
+			}
+			memcpy(&curDir,sd->initial,sizeof(file_handle));
+			needsDeviceChange=0;
+			needsRefresh=1;
+			DrawLoadBackdrop(sd);
+			break;
+		}
 	}
+	swissSettings.fileBrowserType = BROWSER_FULLWIDTH;
+	swissSettings.appsBrowserType = BROWSER_FULLWIDTH;
+	swissSettings.gameBrowserType = BROWSER_FULLWIDTH;
 
 	if(swissSettings.cubebootInvoked) {
 		return 0;
