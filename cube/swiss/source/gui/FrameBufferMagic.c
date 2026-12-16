@@ -561,10 +561,10 @@ static void retroFXPanel(int x,int y,int w,int h,bool active) {
   }
   GX_End();
   GX_Begin(GX_TRIANGLEFAN,GX_VTXFMT0,10);
-  fxVertex(x+w/2,y+h/2,(GXColor){23,23,23,190});
+  fxVertex(x+w/2,y+h/2,(GXColor){23,23,23,165});
   for(int i=0;i<=8;i++){
    int j=i%8;
-   fxVertex(ix[j],iy[j],(GXColor){face[j],face[j],face[j],195});
+   fxVertex(ix[j],iy[j],(GXColor){face[j],face[j],166});
   }
   GX_End();
   GX_SetLineWidth(6,GX_TO_ZERO);
@@ -659,8 +659,20 @@ static void _DrawImageNow(int textureId, int x, int y, int width, int height, in
 			texObj = &swissTexObj;
 			break;
 		case TEX_GCDVDSMALL:
-			texObj = &gcdvdsmallTexObj;
-			break;
+            // Neutral metallic disc badge, drawn without the blue stock texture.
+            fxBegin();
+            fxFlare(x+width*0.5f,y+height*0.5f,width*0.48f,height*0.48f,(GXColor){185,185,185,245});
+            GX_SetLineWidth(9,GX_TO_ZERO);
+            GX_Begin(GX_LINESTRIP,GX_VTXFMT0,25);
+            for(int i=0;i<=24;i++) {
+                float a=i*6.2831853f/24;
+                fxVertex(x+width*(0.5f+0.29f*cosf(a)),y+height*(0.5f+0.29f*sinf(a)),(GXColor){220,220,220,255});
+            }
+            GX_End();
+            GX_SetLineWidth(6,GX_TO_ZERO);
+            fxFlare(x+width*0.5f,y+height*0.5f,2,2,(GXColor){245,245,245,255});
+            drawInit();
+            return;
 		case TEX_SDSMALL:
 			texObj = &sdsmallTexObj;
 			break;
@@ -1950,6 +1962,8 @@ static void retroDrawHeader(void) {
    u16 v=retroHeaderPixels[i];
    if(x<174 && y<102) {
     int r=v>>11,g=(v>>5)&63,b=v&31;
+    // Remove the residual orange oval, preserving yellow claws and red contours.
+    if(r>12 && g>7 && g<r*1.35f && g>r*0.42f && b<r/2 && (y<17 || y>82)) {r=0;g=0;b=0;}
     if(r>g/2+3 && r> b+3) { r=r*3/2+3; g+=4; b+=3; }
     else if(r+g+b>3) {r+=2;g+=4;b+=2;}
     if(r>31)r=31; if(g>63)g=63; if(b>31)b=31;
@@ -1982,9 +1996,10 @@ static void _DrawTitleBar(uiDrawObj_t *evt) {
  float lower = 350.0f - 125.0f*sinf(phase);
  fxBegin();
  float eyePulse=0.5f+0.5f*sinf(phase*2.0f);
- fxFlare(98,24,7,5,(GXColor){255,145,15,(u8)(45+90*eyePulse)});
- fxFlare(107,30,4,3,(GXColor){255,240,100,(u8)(35+85*eyePulse)});
- fxFlare(141,33,5,4,(GXColor){255,165,20,(u8)(45+90*eyePulse)});
+ fxFlare(98,24,8,6,(GXColor){255,145,15,(u8)(80+140*eyePulse)});
+ fxFlare(98,24,3,2,(GXColor){255,245,120,(u8)(90+140*eyePulse)});
+ fxFlare(141,33,7,5,(GXColor){255,165,20,(u8)(80+140*eyePulse)});
+ fxFlare(141,33,2.5f,2,(GXColor){255,245,120,(u8)(90+140*eyePulse)});
  fxFlare(upper,80,40,4,(GXColor){255,20,35,180});
  fxFlare(upper,80,19,1.5f,(GXColor){255,250,240,255});
  fxFlare(lower,103,40,4,(GXColor){255,20,35,180});
@@ -2052,6 +2067,7 @@ static void _DrawMenuButtons(uiDrawObj_t *evt) {
 	GXColor noColor = (GXColor) {0,0,0,0}; //blank
 	
 	_DrawSimpleBox(19, 426, 602, 42, 0, (GXColor){12,4,10,220}, (GXColor){255,35,55,255});
+ retroFooterHighlights(19,426,602,42,9100,2.1f);
 	
 	// Highlight selected
 	int i;
