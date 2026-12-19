@@ -268,6 +268,12 @@ void populate_dol_meta(file_handle *f) {
 // GB and GBC ROMs can both use .gb. A valid cartridge header is authoritative.
 static int gameboy_rom_kind(file_handle *f)
 {
+	// emGBA opens the ZIP directly. Avoid treating compressed bytes as a ROM
+	// header, and use the library's system icon without decompressing the file.
+	if (endsWith(f->name, ".zip")) {
+		int kind = getGameBoyLibraryKind(f->name);
+		return kind >= 0 ? kind : 0;
+	}
 	if (endsWith(f->name, ".gba"))
 		return 2;
 	int kind = endsWith(f->name, ".gbc") ? 1 : 0;

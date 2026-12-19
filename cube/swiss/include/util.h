@@ -11,6 +11,7 @@
 
 char *endsWith(char *str, char *end);
 bool isGameBoyROM(char *filename);
+int getGameBoyLibraryKind(char *path);
 bool isMegaDriveROM(char *filename);
 bool canLoadFileType(char *filename, char **extraExtensions);
 bool checkExtension(char *filename, char **extraExtensions);

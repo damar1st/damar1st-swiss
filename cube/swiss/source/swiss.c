@@ -1587,7 +1587,7 @@ static void boot_megadrive_rom(void)
 	};
 	file_handle emulator = {0};
 	bool found = false;
-	for(int i = 0; i < countof(emulatorPaths); i++) {
+	for(size_t i = 0; i < sizeof(emulatorPaths) / sizeof(emulatorPaths[0]); i++) {
 		memset(&emulator, 0, sizeof(emulator));
 		emulator.device = device;
 		concat_path(emulator.name, device->initial->name, emulatorPaths[i]);

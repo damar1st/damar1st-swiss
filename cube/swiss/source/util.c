@@ -25,7 +25,8 @@ char *endsWith(char *str, char *end) {
 
 // Game Boy cartridge ROMs are launched through Enhanced mGBA.
 bool isGameBoyROM(char *filename) {
-	return endsWith(filename, ".gb") || endsWith(filename, ".gbc") || endsWith(filename, ".gba");
+	return endsWith(filename, ".gb") || endsWith(filename, ".gbc") || endsWith(filename, ".gba") ||
+		(endsWith(filename, ".zip") && getGameBoyLibraryKind(filename) >= 0);
 }
 
 // Only treat ambiguous .bin files as Sega ROMs in a Mega Drive library.
@@ -105,32 +106,47 @@ char *getDevicePath(char *path)
 }
 
 // Identify a system library by its first folder under /games.
-// Use the same aliases for flattening and filtering its file list.
-game_system_path_t getGameSystemPath(char *path)
+// Use the same aliases for flattening, filtering and archived Game Boy icons.
+typedef struct {
+	const char *name;
+	game_system_path_t type;
+	int gbKind; // 0 = GB, 1 = GBC, 2 = GBA, -1 = not a Game Boy library
+} game_system_path_info;
+
+static const game_system_path_info *findGameSystemPath(char *path)
 {
-	static const struct {
-		const char *name;
-		game_system_path_t type;
-	} systems[] = {
-		{"gc", GAME_SYSTEM_PATH_GC}, {"gamecube", GAME_SYSTEM_PATH_GC}, {"game cube", GAME_SYSTEM_PATH_GC},
-		{"gb", GAME_SYSTEM_PATH_GB}, {"gameboy", GAME_SYSTEM_PATH_GB}, {"game boy", GAME_SYSTEM_PATH_GB},
-		{"gbc", GAME_SYSTEM_PATH_GB}, {"gameboycolor", GAME_SYSTEM_PATH_GB},
-		{"gameboy color", GAME_SYSTEM_PATH_GB}, {"game boy color", GAME_SYSTEM_PATH_GB},
-		{"gba", GAME_SYSTEM_PATH_GB}, {"gameboyadvance", GAME_SYSTEM_PATH_GB},
-		{"gameboy advance", GAME_SYSTEM_PATH_GB}, {"game boy advance", GAME_SYSTEM_PATH_GB},
-		{"md", GAME_SYSTEM_PATH_MD}, {"megadrive", GAME_SYSTEM_PATH_MD},
-		{"mega drive", GAME_SYSTEM_PATH_MD}, {"genesis", GAME_SYSTEM_PATH_MD}
+	static const game_system_path_info systems[] = {
+		{"gc", GAME_SYSTEM_PATH_GC, -1}, {"gamecube", GAME_SYSTEM_PATH_GC, -1}, {"game cube", GAME_SYSTEM_PATH_GC, -1},
+		{"gb", GAME_SYSTEM_PATH_GB, 0}, {"gameboy", GAME_SYSTEM_PATH_GB, 0}, {"game boy", GAME_SYSTEM_PATH_GB, 0},
+		{"gbc", GAME_SYSTEM_PATH_GB, 1}, {"gameboycolor", GAME_SYSTEM_PATH_GB, 1},
+		{"gameboy color", GAME_SYSTEM_PATH_GB, 1}, {"game boy color", GAME_SYSTEM_PATH_GB, 1},
+		{"gba", GAME_SYSTEM_PATH_GB, 2}, {"gameboyadvance", GAME_SYSTEM_PATH_GB, 2},
+		{"gameboy advance", GAME_SYSTEM_PATH_GB, 2}, {"game boy advance", GAME_SYSTEM_PATH_GB, 2},
+		{"md", GAME_SYSTEM_PATH_MD, -1}, {"megadrive", GAME_SYSTEM_PATH_MD, -1},
+		{"mega drive", GAME_SYSTEM_PATH_MD, -1}, {"genesis", GAME_SYSTEM_PATH_MD, -1}
 	};
 	path = getDevicePath(path);
 	if (strncasecmp(path, "/games/", sizeof("/games/") - 1))
-		return GAME_SYSTEM_PATH_NONE;
+		return NULL;
 	path += sizeof("/games/") - 1;
 	size_t len = strcspn(path, "/");
 	for (int i = 0; i < countof(systems); i++) {
 		if (strlen(systems[i].name) == len && !strncasecmp(path, systems[i].name, len))
-			return systems[i].type;
+			return &systems[i];
 	}
-	return GAME_SYSTEM_PATH_NONE;
+	return NULL;
+}
+
+game_system_path_t getGameSystemPath(char *path)
+{
+	const game_system_path_info *info = findGameSystemPath(path);
+	return info ? info->type : GAME_SYSTEM_PATH_NONE;
+}
+
+int getGameBoyLibraryKind(char *path)
+{
+	const game_system_path_info *info = findGameSystemPath(path);
+	return info ? info->gbKind : -1;
 }
 
 bool isGameSystemPath(char *path)
