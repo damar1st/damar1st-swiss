@@ -1997,10 +1997,10 @@ static void _DrawTitleBar(uiDrawObj_t *evt) {
  float eyePulse=0.5f+0.5f*sinf(phase*2.0f);
  // Eye centers mapped from the owner's marked 1606x979 artwork to the
  // 164x99 trimmed cutout, drawn at (4,4) in 640x480 UI coordinates.
- fxFlare(104.4f,30.6f,5.5f,4.5f,(GXColor){255,145,15,(u8)(80+140*eyePulse)});
- fxFlare(104.4f,30.6f,2.0f,1.8f,(GXColor){255,245,120,(u8)(90+140*eyePulse)});
- fxFlare(129.3f,34.8f,3.2f,2.6f,(GXColor){255,165,20,(u8)(80+140*eyePulse)});
- fxFlare(129.3f,34.8f,1.1f,1.0f,(GXColor){255,245,120,(u8)(90+140*eyePulse)});
+ fxFlare(104.4f,30.6f,5.5f,4.5f,(GXColor){220,225,235,(u8)(80+140*eyePulse)});
+ fxFlare(104.4f,30.6f,2.0f,1.8f,(GXColor){255,255,255,(u8)(90+140*eyePulse)});
+ fxFlare(129.3f,34.8f,3.2f,2.6f,(GXColor){220,225,235,(u8)(80+140*eyePulse)});
+ fxFlare(129.3f,34.8f,1.1f,1.0f,(GXColor){255,255,255,(u8)(90+140*eyePulse)});
  fxFlare(upper,80,40,4,(GXColor){255,20,35,180});
  fxFlare(upper,80,19,1.5f,(GXColor){255,250,240,255});
  fxFlare(lower,103,40,4,(GXColor){255,20,35,180});
