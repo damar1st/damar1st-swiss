@@ -1995,10 +1995,10 @@ static void _DrawTitleBar(uiDrawObj_t *evt) {
  float lower = 350.0f - 125.0f*sinf(phase);
  fxBegin();
  float eyePulse=0.5f+0.5f*sinf(phase*2.0f);
- fxFlare(100,25,8,6,(GXColor){255,145,15,(u8)(80+140*eyePulse)});
- fxFlare(100,25,3,2,(GXColor){255,245,120,(u8)(90+140*eyePulse)});
- fxFlare(134,33,7,5,(GXColor){255,165,20,(u8)(80+140*eyePulse)});
- fxFlare(134,33,2.5f,2,(GXColor){255,245,120,(u8)(90+140*eyePulse)});
+ fxFlare(103,28,8,6,(GXColor){255,145,15,(u8)(80+140*eyePulse)});
+ fxFlare(103,28,3,2,(GXColor){255,245,120,(u8)(90+140*eyePulse)});
+ fxFlare(133,36,7,5,(GXColor){255,165,20,(u8)(80+140*eyePulse)});
+ fxFlare(133,36,2.5f,2,(GXColor){255,245,120,(u8)(90+140*eyePulse)});
  fxFlare(upper,80,40,4,(GXColor){255,20,35,180});
  fxFlare(upper,80,19,1.5f,(GXColor){255,250,240,255});
  fxFlare(lower,103,40,4,(GXColor){255,20,35,180});
