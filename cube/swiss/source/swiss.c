@@ -1349,7 +1349,7 @@ fail_early:
 	}
 }
 
-void boot_dol(file_handle* file, int argc, char *argv[])
+static void boot_dol_with_options(file_handle* file, int argc, char *argv[], bool useSidecars)
 {
 	void *buffer = memalign(32, file->size);
 	if(!buffer) {
@@ -1418,7 +1418,7 @@ void boot_dol(file_handle* file, int argc, char *argv[])
 		getParentPath(imageFile->name, imageFile->name);
 		concat_path(imageFile->name, imageFile->name, "data.iso");
 	}
-	if(devices[DEVICE_CUR]->statFile) {
+	if(useSidecars && devices[DEVICE_CUR]->statFile) {
 		devices[DEVICE_CUR]->statFile(imageFile);
 	}
 
@@ -1441,7 +1441,7 @@ void boot_dol(file_handle* file, int argc, char *argv[])
 	snprintf(cliArgFile->name, PATHNAME_MAX, "%s.cli", fileName);
 	
 	// we found something, use parameters (.cli)
-	if(devices[DEVICE_CUR]->readFile(cliArgFile, NULL, 0) == 0 && cliArgFile->size) {
+	if(useSidecars && devices[DEVICE_CUR]->readFile(cliArgFile, NULL, 0) == 0 && cliArgFile->size) {
 		print_debug("Argument file found [%s]\n", cliArgFile->name);
 		char *cli_buffer = calloc(1, cliArgFile->size + 1);
 		if(cli_buffer) {
@@ -1467,7 +1467,7 @@ void boot_dol(file_handle* file, int argc, char *argv[])
 	snprintf(dcpArgFile->name, PATHNAME_MAX, "%s.dcp", fileName);
 	
 	// we found something, parse and display parameters for selection (.dcp)
-	if(devices[DEVICE_CUR]->readFile(dcpArgFile, NULL, 0) == 0 && dcpArgFile->size) {
+	if(useSidecars && devices[DEVICE_CUR]->readFile(dcpArgFile, NULL, 0) == 0 && dcpArgFile->size) {
 		print_debug("Argument file found [%s]\n", dcpArgFile->name);
 		char *dcp_buffer = calloc(1, dcpArgFile->size + 1);
 		if(dcp_buffer) {
@@ -1526,6 +1526,45 @@ void boot_dol(file_handle* file, int argc, char *argv[])
 	devices[DEVICE_CUR]->closeFile(imageFile);
 	free(bootFile);
 	free(imageFile);
+}
+
+// Existing homebrew starts keep their normal .cli / .dcp behavior.
+void boot_dol(file_handle* file, int argc, char *argv[])
+{
+	boot_dol_with_options(file, argc, argv, true);
+}
+
+static void boot_gameboy_rom(void)
+{
+	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
+	// First test: ROM and emulator must be on the same supported SD adapter.
+	if(device != &__device_sd_a && device != &__device_sd_b && device != &__device_sd_c) {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Game Boy ROMs require an SD card adapter."));
+		sleep(3);
+		DrawDispose(msgBox);
+		return;
+	}
+
+	file_handle emulator = {0};
+	emulator.device = device;
+	concat_path(emulator.name, device->initial->name, "gbaemu/apps/emGBA/emGBA.dol");
+	if(device->statFile(&emulator) != 0 || emulator.fileType != IS_FILE || !emulator.size) {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Enhanced mGBA not found.\n/gbaemu/apps/emGBA/emGBA.dol"));
+		sleep(4);
+		DrawDispose(msgBox);
+		return;
+	}
+
+	// Swiss converts its device prefix (e.g. sdc:/) to the homebrew prefix (sd:/).
+	char *romPath = getExternalPath(curFile.name);
+	if(!romPath)
+		return;
+	char *argv[] = { emulator.name, romPath };
+	print_debug("Launching emGBA ROM: %s\n", romPath);
+	// Arguments are passed directly; no per-game CLI file or DCP prompt.
+	boot_dol_with_options(&emulator, 2, argv, false);
+	device->closeFile(&emulator);
+	free(romPath);
 }
 
 /* Manage file  - The user will be asked what they want to do with the currently selected file - copy/move/delete*/
@@ -2334,6 +2373,10 @@ void load_file()
 		
 	//if it's a DOL, boot it
 	if(strlen(fileName)>4) {
+		if(isGameBoyROM(fileName)) {
+			boot_gameboy_rom();
+			return;
+		}
 		if(endsWith(fileName,".bin") || endsWith(fileName,".dol") || endsWith(fileName,".dol+cli") || endsWith(fileName,".elf")) {
 			boot_dol(&curFile, 0, NULL);
 			// if it was invalid (overlaps sections, too large, etc..) it'll return

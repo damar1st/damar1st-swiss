@@ -284,6 +284,10 @@ void populate_meta(file_handle *f) {
 				f->meta->fileTypeTexObj = &fpkgimgTexObj;
 			else if(endsWith(f->name,".mp3"))
 				f->meta->fileTypeTexObj = &mp3imgTexObj;
+			else if(isGameBoyROM(f->name)) {
+				f->meta->fileTypeTexObj = &fileimgTexObj;
+				strcpy(f->meta->osType, endsWith(f->name, ".gba") ? "GBA" : endsWith(f->name, ".gbc") ? "GBC" : "GB");
+			}
 			else
 				f->meta->fileTypeTexObj = &fileimgTexObj;
 			

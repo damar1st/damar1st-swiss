@@ -10,6 +10,7 @@
 #define RECENT_ERR_DEV_MISSING 2
 
 char *endsWith(char *str, char *end);
+bool isGameBoyROM(char *filename);
 bool canLoadFileType(char *filename, char **extraExtensions);
 bool checkExtension(char *filename, char **extraExtensions);
 char *getRelativeName(char *path);

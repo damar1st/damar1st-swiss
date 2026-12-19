@@ -23,7 +23,14 @@ char *endsWith(char *str, char *end) {
 	return !strcasecmp(str, end) ? str : NULL;
 }
 
+// Game Boy cartridge ROMs are launched through Enhanced mGBA.
+bool isGameBoyROM(char *filename) {
+	return endsWith(filename, ".gb") || endsWith(filename, ".gbc") || endsWith(filename, ".gba");
+}
+
 bool canLoadFileType(char *filename, char **extraExtensions) {
+	if(isGameBoyROM(filename))
+		return true;
 	char **ext;
 	if(extraExtensions) {
 		for(ext = extraExtensions; *ext; ext++) {

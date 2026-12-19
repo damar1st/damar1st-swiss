@@ -39,9 +39,22 @@ int sortFiles(file_handle* dir, int numFiles, file_handle*** sortedDir)
 	if(dirEntries) {
 		for(int j = 0; j < numFiles; j++) {
 			switch(dir[j].fileType) {
-				case IS_FILE:
-					if(!checkExtension(dir[j].name, devices[DEVICE_CUR]->extraExtensions))
+				case IS_FILE: {
+					// These library folders contain playable files only; other folders remain a normal file browser.
+					char *path = getDevicePath(dir[j].name);
+					if(!strncasecmp(path, "/games/gba/", 11)) {
+						if(!isGameBoyROM(dir[j].name))
+							continue;
+					}
+					else if(!strncasecmp(path, "/games/gc/", 10)) {
+						if(!endsWith(path, ".iso") && !endsWith(path, ".gcm") &&
+						   !endsWith(path, ".fdi") && !endsWith(path, ".tgc") &&
+						   !endsWith(path, "/default.dol"))
+							continue;
+					}
+					else if(!checkExtension(dir[j].name, devices[DEVICE_CUR]->extraExtensions))
 						continue;
+				}
 				case IS_DIR:
 					if(!swissSettings.showHiddenFiles && ((dir[j].fileAttrib & ATTRIB_HIDDEN) || *getRelativeName(dir[j].name) == '.'))
 						continue;
