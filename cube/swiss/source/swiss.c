@@ -1627,6 +1627,54 @@ static void boot_sega_rom(void)
 	free(romPath);
 }
 
+// Snes9x GX and FCE Ultra GX GameCube builds with Damar1st launch support.
+static void boot_nintendo_rom(void)
+{
+	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
+	const char *prefix = device == &__device_sd_a ? "carda:" :
+	                     device == &__device_sd_b ? "cardb:" :
+	                     device == &__device_sd_c ? "port2:" : NULL;
+	if(!prefix) {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Nintendo ROMs require an SD card adapter."));
+		sleep(3);
+		DrawDispose(msgBox);
+		return;
+	}
+
+	bool snes = getGameSystemPath(curFile.name) == GAME_SYSTEM_PATH_SNES;
+	const char *emulatorPath = snes ? "emulators/snes9xgx/snes9xgx-gc.dol" :
+	                                  "emulators/fceugx/fceugx-gc.dol";
+	file_handle emulator = {0};
+	emulator.device = device;
+	concat_path(emulator.name, device->initial->name, emulatorPath);
+	if(device->statFile(&emulator) != 0 || emulator.fileType != IS_FILE || !emulator.size) {
+		device->closeFile(&emulator);
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, snes ?
+			"Snes9x GX not found.\n/emulators/snes9xgx/snes9xgx-gc.dol" :
+			"FCE Ultra GX not found.\n/emulators/fceugx/fceugx-gc.dol"));
+		sleep(4);
+		DrawDispose(msgBox);
+		return;
+	}
+
+	char *path = getDevicePath(curFile.name);
+	char *name = strrchr(path, '/');
+	char directory[PATHNAME_MAX];
+	if(!name || !name[1] || strlen(name + 1) > 255 ||
+	   strlen(prefix) + (size_t)(name + 1 - path) >= sizeof(directory)) {
+		device->closeFile(&emulator);
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "ROM path is too long or invalid."));
+		sleep(3);
+		DrawDispose(msgBox);
+		return;
+	}
+	snprintf(directory, sizeof(directory), "%s%.*s", prefix, (int)(name + 1 - path), path);
+	char *argv[] = { emulator.name, directory, name + 1 };
+	print_debug("Launching Nintendo ROM: %s%s\n", directory, name + 1);
+	boot_dol_with_options(&emulator, 3, argv, false);
+	device->closeFile(&emulator);
+}
+
 /* Manage file  - The user will be asked what they want to do with the currently selected file - copy/move/delete*/
 bool manage_file() {
 	bool isFile = curFile.fileType == IS_FILE;
@@ -2433,6 +2481,10 @@ void load_file()
 		
 	//if it's a DOL, boot it
 	if(strlen(fileName)>4) {
+		if(isNintendoROM(fileName)) {
+			boot_nintendo_rom();
+			return;
+		}
 		if(isSegaROM(fileName)) {
 			boot_sega_rom();
 			return;

@@ -1,0 +1,92 @@
+name: Nintendo emulators (GameCube)
+
+on:
+  push:
+    branches: [retro-neon-v1.3]
+    paths:
+      - '.github/workflows/nintendo-emulators.yml'
+      - 'tools/nintendo-emulators/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.emulator }}
+    runs-on: ubuntu-latest
+    container: ghcr.io/extremscorner/libogc2:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - emulator: snes9xgx
+            ref: ca61fc6083c7f8a36dacbbe208489a9079dafd15
+            folder: SNES
+          - emulator: fceugx
+            ref: d131c020f7229f1fb174da74ab5beebeb300c077
+            folder: NES
+    steps:
+      - name: Checkout Swiss launch patches
+        uses: actions/checkout@v4
+        with:
+          path: swiss
+          persist-credentials: false
+
+      - name: Checkout pinned emulator source
+        uses: actions/checkout@v4
+        with:
+          repository: dborth/${{ matrix.emulator }}
+          ref: ${{ matrix.ref }}
+          path: emulator
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y gettext git
+          git clone https://github.com/dborth/libsmb2.git /tmp/libsmb2
+          git -C /tmp/libsmb2 checkout 30b3f7b852f530082ad5675c65e7e0401d6db2d9
+          make -C /tmp/libsmb2 -f Makefile.platform gc_install
+
+      - name: Enable Swiss ROM launch on GameCube
+        working-directory: emulator
+        run: |
+          git apply --check ../swiss/tools/nintendo-emulators/${{ matrix.emulator }}-gamecube-autoboot.patch
+          git apply ../swiss/tools/nintendo-emulators/${{ matrix.emulator }}-gamecube-autoboot.patch
+
+      - name: Build GameCube DOL
+        working-directory: emulator
+        run: make -f Makefile.gc -j3
+
+      - name: Prepare SD card folder layout
+        run: |
+          mkdir -p dist/emulators/${{ matrix.emulator }} dist/games/${{ matrix.folder }}
+          mkdir -p dist/${{ matrix.emulator }}/saves dist/${{ matrix.emulator }}/cheats
+          cp emulator/executables/${{ matrix.emulator }}-gc.dol dist/emulators/${{ matrix.emulator }}/
+          cp swiss/tools/nintendo-emulators/README.md dist/Nintendo-emulators-README.md
+          touch dist/games/${{ matrix.folder }}/.keep
+          touch dist/${{ matrix.emulator }}/saves/.keep dist/${{ matrix.emulator }}/cheats/.keep
+
+      - name: Upload SD card files
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.folder }}-GameCube-SD
+          path: dist/
+          include-hidden-files: true
+          if-no-files-found: error
+
+      - name: Archive corresponding emulator source
+        run: |
+          tar --exclude=.git --exclude=build_gc --exclude=executables -czf ${{ matrix.emulator }}-source.tar.gz -C emulator .
+          tar --exclude=.git -czf libsmb2-source.tar.gz -C /tmp/libsmb2 .
+
+      - name: Upload source archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.folder }}-GameCube-source
+          path: |
+            ${{ matrix.emulator }}-source.tar.gz
+            libsmb2-source.tar.gz
+            swiss/tools/nintendo-emulators/

@@ -1,0 +1,80 @@
+--- a/source/snes9xgx.cpp
++++ b/source/snes9xgx.cpp
+@@ -61,7 +61,7 @@
+ static bool autoboot = false;
+ static void SaveAppDataBeforeRelease();
+ 
+-#if defined(HW_RVL) || defined(__SWITCH__)
++#if defined(HW_RVL) || defined(__SWITCH__) || defined(HW_DOL)
+ int main(int argc, char *argv[]) // the loader passes the path (and on the Wii, the game to start)
+ #else
+ int main(int, char *[])
+@@ -114,6 +114,21 @@
+ 
+ 		EmuSettings.autoloadGame = AutoloadGame(argv[1], argv[2]);
+ 		autoboot = EmuSettings.autoloadGame;
++	}
++#elif defined(HW_DOL)
++	// Swiss passes the GameCube mount path and complete ROM filename.
++	if(argc > 2 && argv[1] && argv[2]) {
++		int device = DEVICE_AUTO;
++		if(FindDevice(argv[1], &device) &&
++		   (device == DEVICE_SD_SLOTA || device == DEVICE_SD_SLOTB || device == DEVICE_SD_PORT2)) {
++			LoadPrefs();
++			EmuSettings.loadDevice = device;
++			EmuSettings.saveDevice = device;
++			EmuSettings.autoloadGame = AutoloadGame(argv[1], argv[2]);
++			autoboot = EmuSettings.autoloadGame;
++			if(autoboot)
++				EmuSettings.exitAction = EXITACTION_GC_RETURN_TO_LOADER;
++		}
+ 	}
+ #endif
+ 
+--- a/source/filebrowser.cpp
++++ b/source/filebrowser.cpp
+@@ -999,26 +999,29 @@
+ 
+ 	selectLoadedFile = 1;
+ 	const char * folder = StripDevice(filepath);
+-	strncpy(EmuSettings.loadFolder, folder ? folder : "", sizeof(EmuSettings.loadFolder) - 1);
++	if(!folder || !filename || !*filename ||
++	   strlen(folder) >= sizeof(EmuSettings.loadFolder))
++		return false;
++	// Never fall back to another folder or a partial name after an external launch.
++	DIR * dir = opendir(filepath);
++	if(!dir)
++		return false;
++	closedir(dir);
++	strncpy(EmuSettings.loadFolder, folder, sizeof(EmuSettings.loadFolder) - 1);
+ 	EmuSettings.loadFolder[sizeof(EmuSettings.loadFolder) - 1] = 0;
+ 	OpenGameList();
+ 
+ 	for(int i = 0; i < browser.numEntries; i++) {
+-		// Skip it
+-		if (strcmp(browserList[i].filename, ".") == 0 || strcmp(browserList[i].filename, "..") == 0) {
++		if(browserList[i].isdir || strcasecmp(browserList[i].filename, filename) != 0)
+ 			continue;
+-		}
+-		if(strcasestr(browserList[i].filename, filename) != nullptr) {
+-			browser.selIndex = i;
+-			if(IsSz()) {
+-				BrowserLoadSz();
+-				browser.selIndex = 1;
+-			}
+-			break;
+-		}
+-	}
+-	if(BrowserLoadFile() > 0) {
+-		return true;
++		browser.selIndex = i;
++		if(IsSz()) {
++			BrowserLoadSz();
++			if(browser.numEntries <= 1)
++				return false;
++			browser.selIndex = 1;
++		}
++		return BrowserLoadFile() > 0;
+ 	}
+ 	return false;
+ }

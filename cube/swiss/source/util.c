@@ -46,8 +46,24 @@ bool isSegaROM(char *filename) {
 	}
 }
 
+// Archives are routed by their console folder, never by ZIP alone.
+bool isNintendoROM(char *filename) {
+	switch(getGameSystemPath(filename)) {
+		case GAME_SYSTEM_PATH_NES:
+			return endsWith(filename, ".nes") || endsWith(filename, ".fds") ||
+			       endsWith(filename, ".unf") || endsWith(filename, ".unif") ||
+			       endsWith(filename, ".nez") || endsWith(filename, ".zip");
+		case GAME_SYSTEM_PATH_SNES:
+			return endsWith(filename, ".sfc") || endsWith(filename, ".smc") ||
+			       endsWith(filename, ".fig") || endsWith(filename, ".swc") ||
+			       endsWith(filename, ".bs") || endsWith(filename, ".zip");
+		default:
+			return false;
+	}
+}
+
 bool canLoadFileType(char *filename, char **extraExtensions) {
-	if(isGameBoyROM(filename) || isSegaROM(filename))
+	if(isGameBoyROM(filename) || isSegaROM(filename) || isNintendoROM(filename))
 		return true;
 	char **ext;
 	if(extraExtensions) {
@@ -136,7 +152,11 @@ static const game_system_path_info *findGameSystemPath(char *path)
 		{"sms", GAME_SYSTEM_PATH_SMS, -1}, {"mastersystem", GAME_SYSTEM_PATH_SMS, -1},
 		{"master system", GAME_SYSTEM_PATH_SMS, -1}, {"sega master system", GAME_SYSTEM_PATH_SMS, -1},
 		{"gg", GAME_SYSTEM_PATH_GG, -1}, {"gamegear", GAME_SYSTEM_PATH_GG, -1},
-		{"game gear", GAME_SYSTEM_PATH_GG, -1}, {"sega game gear", GAME_SYSTEM_PATH_GG, -1}
+		{"game gear", GAME_SYSTEM_PATH_GG, -1}, {"sega game gear", GAME_SYSTEM_PATH_GG, -1},
+		{"nes", GAME_SYSTEM_PATH_NES, -1}, {"famicom", GAME_SYSTEM_PATH_NES, -1},
+		{"nintendo nes", GAME_SYSTEM_PATH_NES, -1},
+		{"snes", GAME_SYSTEM_PATH_SNES, -1}, {"super nintendo", GAME_SYSTEM_PATH_SNES, -1},
+		{"super famicom", GAME_SYSTEM_PATH_SNES, -1}
 	};
 	path = getDevicePath(path);
 	if (strncasecmp(path, "/games/", sizeof("/games/") - 1))
@@ -183,6 +203,8 @@ int getConsoleFolderKind(char *path)
 		case GAME_SYSTEM_PATH_MD: return CONSOLE_FOLDER_MD;
 		case GAME_SYSTEM_PATH_SMS: return CONSOLE_FOLDER_SMS;
 		case GAME_SYSTEM_PATH_GG: return CONSOLE_FOLDER_GG;
+		case GAME_SYSTEM_PATH_NES: return CONSOLE_FOLDER_NES;
+		case GAME_SYSTEM_PATH_SNES: return CONSOLE_FOLDER_SNES;
 		default: return -1;
 	}
 }
@@ -191,7 +213,8 @@ const char *getConsoleFolderName(char *path)
 {
 	static const char *names[CONSOLE_FOLDER_COUNT] = {
 		"Nintendo GameCube", "Game Boy", "Game Boy Color", "Game Boy Advance",
-		"Sega Mega Drive", "Sega Master System", "Sega Game Gear"
+		"Sega Mega Drive", "Sega Master System", "Sega Game Gear",
+		"Nintendo NES", "Super Nintendo"
 	};
 	int kind = getConsoleFolderKind(path);
 	return kind >= 0 ? names[kind] : NULL;

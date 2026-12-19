@@ -513,6 +513,32 @@ static void initConsoleFolderIcons(void)
 			consoleIconOval(k, 67, 20, 3, 3, light);
 			consoleIconRect(k, 64, 6, 3, 2, red);
 			break;
+		case CONSOLE_FOLDER_NES:
+			// Rectangular silver front-loading console with dark stripe.
+			consoleIconRect(k, 19, 3, 58, 25, outline);
+			consoleIconRect(k, 20, 4, 56, 23, CONSOLE_RGB(172,174,166));
+			consoleIconRect(k, 21, 4, 54, 4, light);
+			consoleIconRect(k, 58, 4, 16, 23, graphite);
+			consoleIconRect(k, 24, 10, 29, 8, dark);
+			consoleIconRect(k, 24, 10, 29, 2, metal);
+			consoleIconRect(k, 21, 21, 54, 5, dark);
+			consoleIconRect(k, 25, 22, 6, 3, red);
+			consoleIconRect(k, 61, 22, 5, 3, metal);
+			consoleIconRect(k, 69, 22, 5, 3, metal);
+			break;
+		case CONSOLE_FOLDER_SNES:
+			// Rounded gray console, violet controls and cartridge slot.
+			consoleIconOval(k, 48, 16, 31, 14, outline);
+			consoleIconOval(k, 48, 16, 30, 13, CONSOLE_RGB(180,184,199));
+			consoleIconRect(k, 29, 5, 38, 17, metal);
+			consoleIconRect(k, 33, 7, 30, 6, dark);
+			consoleIconRect(k, 34, 8, 28, 2, graphite);
+			consoleIconRect(k, 33, 16, 12, 5, CONSOLE_RGB(126,107,195));
+			consoleIconRect(k, 51, 16, 12, 5, CONSOLE_RGB(126,107,195));
+			consoleIconRect(k, 33, 23, 30, 5, graphite);
+			consoleIconRect(k, 37, 24, 8, 3, dark);
+			consoleIconRect(k, 51, 24, 8, 3, dark);
+			break;
 		}
 		DCFlushRange(consoleFolderIconPixels[k], sizeof(consoleFolderIconPixels[k]));
 		GX_InitTexObj(&consoleFolderTexObj[k], consoleFolderIconPixels[k], 96, 32, GX_TF_RGB5A3, GX_CLAMP, GX_CLAMP, GX_FALSE);
