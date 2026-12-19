@@ -99,9 +99,22 @@ char *getDevicePath(char *path)
 // Keep system-library directories distinct from the flattened legacy game list.
 bool isGameSystemPath(char *path)
 {
+	static const char *systems[] = {
+		"gc", "gamecube", "game cube",
+		"gb", "gameboy", "game boy",
+		"gbc", "gameboycolor", "gameboy color", "game boy color",
+		"gba", "gameboyadvance", "gameboy advance", "game boy advance"
+	};
 	path = getDevicePath(path);
-	return !strcasecmp(path, "/games/gba") || !strncasecmp(path, "/games/gba/", 11) ||
-	       !strcasecmp(path, "/games/gc") || !strncasecmp(path, "/games/gc/", 10);
+	if (strncasecmp(path, "/games/", sizeof("/games/") - 1))
+		return false;
+	path += sizeof("/games/") - 1;
+	size_t len = strcspn(path, "/");
+	for (int i = 0; i < countof(systems); i++) {
+		if (strlen(systems[i]) == len && !strncasecmp(path, systems[i], len))
+			return true;
+	}
+	return false;
 }
 
 char *getExternalPath(char *path)
