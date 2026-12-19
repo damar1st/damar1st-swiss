@@ -17,6 +17,12 @@ char *getRelativeName(char *path);
 char *getRelativePath(char *path, char *parentPath);
 bool getParentPath(char *path, char *parentPath);
 char *getDevicePath(char *path);
+typedef enum {
+	GAME_SYSTEM_PATH_NONE,
+	GAME_SYSTEM_PATH_GC,
+	GAME_SYSTEM_PATH_GB
+} game_system_path_t;
+game_system_path_t getGameSystemPath(char *path);
 bool isGameSystemPath(char *path);
 char *getExternalPath(char *path);
 char *stripInvalidChars(char *str);

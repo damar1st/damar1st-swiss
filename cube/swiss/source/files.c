@@ -42,11 +42,12 @@ int sortFiles(file_handle* dir, int numFiles, file_handle*** sortedDir)
 				case IS_FILE: {
 					// These library folders contain playable files only; other folders remain a normal file browser.
 					char *path = getDevicePath(dir[j].name);
-					if(!strncasecmp(path, "/games/gba/", 11)) {
+					game_system_path_t system = getGameSystemPath(dir[j].name);
+					if(system == GAME_SYSTEM_PATH_GB) {
 						if(!isGameBoyROM(dir[j].name))
 							continue;
 					}
-					else if(!strncasecmp(path, "/games/gc/", 10)) {
+					else if(system == GAME_SYSTEM_PATH_GC) {
 						if(!endsWith(path, ".iso") && !endsWith(path, ".gcm") &&
 						   !endsWith(path, ".fdi") && !endsWith(path, ".tgc") &&
 						   !endsWith(path, "/default.dol"))

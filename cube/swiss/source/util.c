@@ -96,25 +96,36 @@ char *getDevicePath(char *path)
 	return chr ? chr + 1 : path;
 }
 
-// Keep system-library directories distinct from the flattened legacy game list.
-bool isGameSystemPath(char *path)
+// Identify a system library by its first folder under /games.
+// Use the same aliases for flattening and filtering its file list.
+game_system_path_t getGameSystemPath(char *path)
 {
-	static const char *systems[] = {
-		"gc", "gamecube", "game cube",
-		"gb", "gameboy", "game boy",
-		"gbc", "gameboycolor", "gameboy color", "game boy color",
-		"gba", "gameboyadvance", "gameboy advance", "game boy advance"
+	static const struct {
+		const char *name;
+		game_system_path_t type;
+	} systems[] = {
+		{"gc", GAME_SYSTEM_PATH_GC}, {"gamecube", GAME_SYSTEM_PATH_GC}, {"game cube", GAME_SYSTEM_PATH_GC},
+		{"gb", GAME_SYSTEM_PATH_GB}, {"gameboy", GAME_SYSTEM_PATH_GB}, {"game boy", GAME_SYSTEM_PATH_GB},
+		{"gbc", GAME_SYSTEM_PATH_GB}, {"gameboycolor", GAME_SYSTEM_PATH_GB},
+		{"gameboy color", GAME_SYSTEM_PATH_GB}, {"game boy color", GAME_SYSTEM_PATH_GB},
+		{"gba", GAME_SYSTEM_PATH_GB}, {"gameboyadvance", GAME_SYSTEM_PATH_GB},
+		{"gameboy advance", GAME_SYSTEM_PATH_GB}, {"game boy advance", GAME_SYSTEM_PATH_GB}
 	};
 	path = getDevicePath(path);
 	if (strncasecmp(path, "/games/", sizeof("/games/") - 1))
-		return false;
+		return GAME_SYSTEM_PATH_NONE;
 	path += sizeof("/games/") - 1;
 	size_t len = strcspn(path, "/");
 	for (int i = 0; i < countof(systems); i++) {
-		if (strlen(systems[i]) == len && !strncasecmp(path, systems[i], len))
-			return true;
+		if (strlen(systems[i].name) == len && !strncasecmp(path, systems[i].name, len))
+			return systems[i].type;
 	}
-	return false;
+	return GAME_SYSTEM_PATH_NONE;
+}
+
+bool isGameSystemPath(char *path)
+{
+	return getGameSystemPath(path) != GAME_SYSTEM_PATH_NONE;
 }
 
 char *getExternalPath(char *path)
