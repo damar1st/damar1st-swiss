@@ -2001,18 +2001,28 @@ uiDrawObj_t* DrawTitleBar()
 }
 
 // Internal
-volatile bool retroSidebar = false;
+static RetroMenuMode retroMenuMode = RETRO_MENU_MAIN;
+
+RetroMenuMode DrawSetRetroMenuMode(RetroMenuMode mode) {
+    LWP_MutexLock(_videomutex);
+    RetroMenuMode previous = retroMenuMode;
+    retroMenuMode = mode;
+    LWP_MutexUnlock(_videomutex);
+    return previous;
+}
 static void _DrawMenuButtons(uiDrawObj_t *evt) {
 	
 	drawMenuButtonsEvent_t *data = (drawMenuButtonsEvent_t*)evt->data;
-	if(retroSidebar) {
+	if(retroMenuMode == RETRO_MENU_HIDDEN) return;
+	{
 		drawInit();
 		const char *labels[] = {"Device", "Settings", "System info", "Refresh", "Exit"};
 		_DrawSimpleBox(19, 105, 154, 280, 0, (GXColor){14,14,14,100}, (GXColor){180,30,50,255});
 		for(int i=0;i<5;i++) {
 			int y=113+i*51;
 			drawInit();
-			bool selected=data->selection==i;
+			bool selected = retroMenuMode == RETRO_MENU_DEVICE ? i == MENU_DEVICE :
+			                retroMenuMode == RETRO_MENU_MAIN && data->selection == i;
 			retroFXPanel(26,y,140,43,selected);
 			const int icons[] = {TEX_BTNDEVICE,TEX_BTNSETTINGS,TEX_BTNINFO,TEX_BTNREFRESH,TEX_BTNEXIT};
 			drawInit();
@@ -2041,34 +2051,15 @@ static void _DrawMenuButtons(uiDrawObj_t *evt) {
 		drawString(91,447,"Select",0.65f,ALIGN_LEFT,defaultColor);
 		retroButton(240,447,(GXColor){235,35,50,255});
 		drawString(240,447,"B",0.75f,ALIGN_CENTER,(GXColor){255,255,255,255});
-		drawString(257,447,"Menu / Back",0.65f,ALIGN_LEFT,defaultColor);
-		drawString(443,447,"START",0.65f,ALIGN_CENTER,(GXColor){180,190,255,255});
-		drawString(480,447,"Recent",0.65f,ALIGN_LEFT,defaultColor);
-		return;
+		drawString(257,447,retroMenuMode == RETRO_MENU_MAIN ? "Menu / Back" : "Back",0.65f,ALIGN_LEFT,defaultColor);
+		if(retroMenuMode == RETRO_MENU_DEVICE) {
+			drawString(443,447,"L/R",0.65f,ALIGN_CENTER,(GXColor){180,190,255,255});
+			drawString(480,447,"Device",0.65f,ALIGN_LEFT,defaultColor);
+		} else if(retroMenuMode == RETRO_MENU_MAIN) {
+			drawString(443,447,"START",0.65f,ALIGN_CENTER,(GXColor){180,190,255,255});
+			drawString(480,447,"Recent",0.65f,ALIGN_LEFT,defaultColor);
+		}
 	}
-
-	
-	GXColor fillColor = (GXColor) {255,255,255,51}; //white
-	GXColor noColor = (GXColor) {0,0,0,0}; //blank
-	
-	_DrawSimpleBox(19, 426, 602, 42, 0, (GXColor){12,4,10,220}, (GXColor){255,35,55,255});
- retroFooterHighlights(19,426,602,42,9100,2.1f);
-	
-	// Highlight selected
-	int i;
-	for(i=0;i<5;i++)
-	{
-		if(data->selection==i) 
-			_DrawImageNow(TEX_BTNHILIGHT, 48+(i*119), 428, BTNHILIGHT_WIDTH, BTNHILIGHT_HEIGHT, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
-	}
-
-	// Draw the buttons	
-	drawInit();
-	_DrawImageNow(TEX_BTNDEVICE, 48+(0*119)+BTNDEVICE_X, 428+BTNDEVICE_Y, BTNDEVICE_WIDTH, BTNDEVICE_HEIGHT, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
-	_DrawImageNow(TEX_BTNSETTINGS, 48+(1*119)+BTNSETTINGS_X, 428+BTNSETTINGS_Y, BTNSETTINGS_WIDTH, BTNSETTINGS_HEIGHT, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
-	_DrawImageNow(TEX_BTNINFO, 48+(2*119)+BTNINFO_X, 428+BTNINFO_Y, BTNINFO_WIDTH, BTNINFO_HEIGHT, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
-	_DrawImageNow(TEX_BTNREFRESH, 48+(3*119)+BTNREFRESH_X, 428+BTNREFRESH_Y, BTNREFRESH_WIDTH, BTNREFRESH_HEIGHT, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
-	_DrawImageNow(TEX_BTNEXIT, 48+(4*119)+BTNEXIT_X, 428+BTNEXIT_Y, BTNEXIT_WIDTH, BTNEXIT_HEIGHT, 0, 0.0f, 1.0f, 0.0f, 1.0f, 0);
 }
 
 // External

@@ -354,6 +354,7 @@ uiDrawObj_t * info_draw_page(int page_num) {
 }
 
 void show_info() {
+	RetroMenuMode previousMenu = DrawSetRetroMenuMode(RETRO_MENU_HIDDEN);
 	int page = 0;
 	uiDrawObj_t* pagePanel = NULL;
 	while (padsButtonsHeld() & BUTTON_A){ VIDEO_WaitVSync (); }
@@ -383,4 +384,5 @@ void show_info() {
 	}
 	while (padsButtonsHeld() & BUTTON_A){ VIDEO_WaitVSync (); }
 	DrawDispose(pagePanel);
+	DrawSetRetroMenuMode(previousMenu);
 }

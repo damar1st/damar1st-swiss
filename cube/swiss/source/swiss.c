@@ -217,19 +217,20 @@ void drawCurrentDevice(uiDrawObj_t *containerPanel) {
 
 void select_recent_entry() {
 	if(swissSettings.recent[0][0] == 0) return;	// don't draw empty.
+	RetroMenuMode previousMenu = DrawSetRetroMenuMode(RETRO_MENU_RECENT);
 	int i = 0, idx = 0, max = RECENT_MAX;
 	int rh = 22; // row height
 	int fileListBase = 175;
 	uiDrawObj_t *container = NULL;
 	while(1) {
-		uiDrawObj_t *newPanel = DrawEmptyBox(30,fileListBase-30, getVideoMode()->fbWidth-30, 380);
-		DrawAddChild(newPanel, DrawLabel(45, fileListBase-18, "Recent:"));
+		uiDrawObj_t *newPanel = DrawEmptyBox(190,fileListBase-30, getVideoMode()->fbWidth-30, 380);
+		DrawAddChild(newPanel, DrawLabel(202, fileListBase-18, "Recent:"));
 		for(i = 0; i < RECENT_MAX; i++) {
 			if(swissSettings.recent[i][0] == 0) {
 				max = i;
 				break;
 			}
-			DrawAddChild(newPanel, DrawSelectableButton(45,fileListBase+(i*(rh+2)), getVideoMode()->fbWidth-45, fileListBase+(i*(rh+2))+rh, getRelativeName(&swissSettings.recent[i][0]), (i == idx) ? B_SELECTED:B_NOSELECT));
+			DrawAddChild(newPanel, DrawSelectableButton(202,fileListBase+(i*(rh+2)), getVideoMode()->fbWidth-45, fileListBase+(i*(rh+2))+rh, getRelativeName(&swissSettings.recent[i][0]), (i == idx) ? B_SELECTED:B_NOSELECT));
 		}
 		container = DrawRepublish(container, newPanel);
 		while ((padsStickY() > -16 && padsStickY() < 16) && !(padsButtonsHeld() & BUTTON_B) && !(padsButtonsHeld() & BUTTON_A) && !(padsButtonsHeld() & BUTTON_UP) && !(padsButtonsHeld() & BUTTON_DOWN))
@@ -246,6 +247,7 @@ void select_recent_entry() {
 	}
 	do {VIDEO_WaitVSync();} while (padsButtonsHeld() & BUTTON_B);
 	DrawDispose(container);
+	DrawSetRetroMenuMode(previousMenu);
 	if(idx >= 0) {
 		int res = find_existing_entry(&swissSettings.recent[idx][0], true);
 		if(res) {
@@ -2730,17 +2732,21 @@ void select_device(int type)
 		curDevice = (curDevice + 1) % MAX_DEVICES;
 	}
 
+	const int panelLeft = 190;
+	const int panelRight = getVideoMode()->fbWidth - 30;
+	const int panelCenter = (panelLeft + panelRight) / 2;
+	RetroMenuMode previousMenu = DrawSetRetroMenuMode(RETRO_MENU_DEVICE);
 	uiDrawObj_t *deviceSelectBox = NULL;
 	while (padsButtonsHeld() & BUTTON_A){ VIDEO_WaitVSync (); }
 	while(1) {
 		// Device selector
-		deviceSelectBox = DrawEmptyBox(20,190, getVideoMode()->fbWidth-20, 410);
-		uiDrawObj_t *selectLabel = DrawStyledLabel(640/2, 195
+		deviceSelectBox = DrawEmptyBox(panelLeft,190,panelRight,410);
+		uiDrawObj_t *selectLabel = DrawStyledLabel(panelCenter, 195
 													, type == DEVICE_DEST ? "Destination Device" : "Device Selection"
 													, 1.0f, ALIGN_CENTER, defaultColor);
-		uiDrawObj_t *fwdLabel = DrawLabel(530, 282, "\233");
-		uiDrawObj_t *backLabel = DrawLabel(100, 282, "\213");
-		uiDrawObj_t *showAllLabel = DrawStyledLabel(20, 407, "(Z) Show all devices", 0.65f, ALIGN_LEFT, showAllDevices ? defaultColor:deSelectedColor);
+		uiDrawObj_t *fwdLabel = DrawLabel(panelRight-35, 282, "\233");
+		uiDrawObj_t *backLabel = DrawLabel(panelLeft+25, 282, "\213");
+		uiDrawObj_t *showAllLabel = DrawStyledLabel(panelLeft+8, 407, "(Z) Show all devices", 0.65f, ALIGN_LEFT, showAllDevices ? defaultColor:deSelectedColor);
 		DrawAddChild(deviceSelectBox, selectLabel);
 		DrawAddChild(deviceSelectBox, fwdLabel);
 		DrawAddChild(deviceSelectBox, backLabel);
@@ -2765,14 +2771,14 @@ void select_device(int type)
 		}
 
 		textureImage *devImage = &allDevices[curDevice]->deviceTexture;
-		uiDrawObj_t *deviceImage = DrawImage(devImage->textureId, 640/2, 270-(devImage->realHeight/2), devImage->realWidth, devImage->realHeight, 0, 0.0f, 1.0f, 0.0f, 1.0f, 1);
-		uiDrawObj_t *deviceNameLabel = DrawStyledLabel(640/2, 330, (char*)allDevices[curDevice]->deviceName, 0.85f, ALIGN_CENTER, defaultColor);
-		uiDrawObj_t *deviceDescLabel = DrawStyledLabel(640/2, 350, (char*)allDevices[curDevice]->deviceDescription, 0.65f, ALIGN_CENTER, defaultColor);
+		uiDrawObj_t *deviceImage = DrawImage(devImage->textureId, panelCenter, 270-(devImage->realHeight/2), devImage->realWidth, devImage->realHeight, 0, 0.0f, 1.0f, 0.0f, 1.0f, 1);
+		uiDrawObj_t *deviceNameLabel = DrawStyledLabel(panelCenter, 330, (char*)allDevices[curDevice]->deviceName, GetTextScaleToFitInWidthWithMax((char*)allDevices[curDevice]->deviceName, panelRight-panelLeft-20, 0.85f), ALIGN_CENTER, defaultColor);
+		uiDrawObj_t *deviceDescLabel = DrawStyledLabel(panelCenter, 350, (char*)allDevices[curDevice]->deviceDescription, GetTextScaleToFitInWidthWithMax((char*)allDevices[curDevice]->deviceDescription, panelRight-panelLeft-20, 0.65f), ALIGN_CENTER, defaultColor);
 		DrawAddChild(deviceSelectBox, deviceImage);
 		DrawAddChild(deviceSelectBox, deviceNameLabel);
 		DrawAddChild(deviceSelectBox, deviceDescLabel);
 		if(allDevices[curDevice]->features & FEAT_BOOT_GCM) {
-			uiDrawObj_t *gameBootLabel = DrawStyledLabel(640/2, 365, (allDevices[curDevice]->features & FEAT_AUDIO_STREAMING) ? "Supports Game Boot & Audio Streaming":"Supports Game Boot", 0.65f, ALIGN_CENTER, defaultColor);
+			uiDrawObj_t *gameBootLabel = DrawStyledLabel(panelCenter, 365, (allDevices[curDevice]->features & FEAT_AUDIO_STREAMING) ? "Supports Game Boot & Audio Streaming":"Supports Game Boot", 0.65f, ALIGN_CENTER, defaultColor);
 			DrawAddChild(deviceSelectBox, gameBootLabel);
 		}
 		// Memory card port devices, allow for speed selection
@@ -2787,7 +2793,7 @@ void select_device(int type)
 			}
 		}
 		if(allDevices[curDevice]->details) {
-			uiDrawObj_t *deviceDetailLabel = DrawStyledLabel(20, 392, "(Y) Show device details", 0.65f, ALIGN_LEFT, deSelectedColor);
+			uiDrawObj_t *deviceDetailLabel = DrawStyledLabel(panelLeft+8, 392, "(Y) Show device details", 0.65f, ALIGN_LEFT, deSelectedColor);
 			DrawAddChild(deviceSelectBox, deviceDetailLabel);
 		}
 		DrawPublish(deviceSelectBox);
@@ -2846,6 +2852,7 @@ void select_device(int type)
 		if(btns & BUTTON_B) {
 			devices[type] = NULL;
 			DrawDispose(deviceSelectBox);
+			DrawSetRetroMenuMode(previousMenu);
 			return;
 		}
 		while (padsButtonsHeld() & (BUTTON_RIGHT|BUTTON_LEFT|BUTTON_B|BUTTON_A|BUTTON_X|BUTTON_Y|BUTTON_L|BUTTON_R|BUTTON_Z))
@@ -2865,9 +2872,9 @@ void select_device(int type)
 	}
 	devices[type] = allDevices[curDevice];
 	DrawDispose(deviceSelectBox);
+	DrawSetRetroMenuMode(previousMenu);
 }
 
-extern volatile bool retroSidebar;
 void menu_loop()
 { 
 	while(padsButtonsHeld() & BUTTON_A) { VIDEO_WaitVSync (); }
@@ -2921,25 +2928,8 @@ void menu_loop()
 			DrawUpdateMenuButtons((curMenuLocation == ON_OPTIONS) ? curMenuSelection : MENU_NOSELECT);
 		}
 		if(devices[DEVICE_CUR] != NULL && curMenuLocation==ON_FILLIST) {
-			int fileBrowserType = swissSettings.fileBrowserType;
-			if(!fnmatch("*/apps", curDir.name, FNM_PATHNAME | FNM_CASEFOLD | FNM_LEADING_DIR)) {
-				fileBrowserType = swissSettings.appsBrowserType;
-			}
-			else if(!fnmatch("*/games", curDir.name, FNM_PATHNAME | FNM_CASEFOLD | FNM_LEADING_DIR)) {
-				fileBrowserType = swissSettings.gameBrowserType;
-			}
-			retroSidebar = (fileBrowserType == BROWSER_FULLWIDTH);
-			switch(fileBrowserType) {
-				default:
-					filePanel = renderFileBrowser(getSortedDirEntries(), getSortedDirEntryCount(), filePanel);
-					break;
-				case BROWSER_CAROUSEL:
-					filePanel = renderFileCarousel(getSortedDirEntries(), getSortedDirEntryCount(), filePanel);
-					break;
-				case BROWSER_FULLWIDTH:
-					filePanel = renderFileFullwidth(getSortedDirEntries(), getSortedDirEntryCount(), filePanel);
-					break;
-			}
+			// The custom sidebar and seven-row browser share one fixed layout.
+			filePanel = renderFileFullwidth(getSortedDirEntries(), getSortedDirEntryCount(), filePanel);
 			while(padsButtonsHeld() & (BUTTON_B | BUTTON_A | BUTTON_RIGHT | BUTTON_LEFT | BUTTON_UP | BUTTON_DOWN | BUTTON_START)) {
 				VIDEO_WaitVSync (); 
 			}

@@ -129,6 +129,13 @@ void DrawUpdateProgressBar(uiDrawObj_t *evt, int percent);
 void DrawUpdateProgressBarDetail(uiDrawObj_t *evt, int percent, int speed, int timestart, int timeremain);
 void DrawUpdateProgressLoading(uiDrawObj_t *evt, int increment);
 void DrawUpdateMenuButtons(int selection);
+typedef enum {
+    RETRO_MENU_MAIN,
+    RETRO_MENU_DEVICE,
+    RETRO_MENU_RECENT,
+    RETRO_MENU_HIDDEN
+} RetroMenuMode;
+RetroMenuMode DrawSetRetroMenuMode(RetroMenuMode mode);
 void DrawUpdateFileBrowserButton(uiDrawObj_t *evt, int mode);
 void DrawAddChild(uiDrawObj_t *parent, uiDrawObj_t *child);
 uiDrawObj_t* DrawPublish(uiDrawObj_t *evt);

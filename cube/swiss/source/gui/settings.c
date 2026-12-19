@@ -1324,6 +1324,7 @@ void settings_toggle(int page, int option, int direction, ConfigEntry *gameConfi
 }
 
 int show_settings(int page, int option, ConfigEntry *config) {
+	RetroMenuMode previousMenu = DrawSetRetroMenuMode(RETRO_MENU_HIDDEN);
 	wait_network();
 	// Copy current settings to a temp copy in case the user cancels out
 	if(config != NULL) {
@@ -1425,6 +1426,7 @@ int show_settings(int page, int option, ConfigEntry *config) {
 					DrawDispose(msgBox);
 				}
 				DrawDispose(settingsPage);
+				DrawSetRetroMenuMode(previousMenu);
 				return 1;
 			}
 			if(option == settings_count_pp[page]) {
@@ -1438,6 +1440,7 @@ int show_settings(int page, int option, ConfigEntry *config) {
 				updateTZ(swissSettings.timeZone);
 				DrawDispose(settingsPage);
 				DrawVideoMode(oldmode);
+				DrawSetRetroMenuMode(previousMenu);
 				return 0;
 			}
 			if((page != PAGE_MAX) && (option == settings_count_pp[page]-2)) {
