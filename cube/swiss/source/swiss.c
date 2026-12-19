@@ -2740,13 +2740,13 @@ void select_device(int type)
 	while (padsButtonsHeld() & BUTTON_A){ VIDEO_WaitVSync (); }
 	while(1) {
 		// Device selector
-		deviceSelectBox = DrawEmptyBox(panelLeft,190,panelRight,410);
-		uiDrawObj_t *selectLabel = DrawStyledLabel(panelCenter, 195
+		deviceSelectBox = DrawEmptyBox(panelLeft,115,panelRight,375);
+		uiDrawObj_t *selectLabel = DrawStyledLabel(panelCenter, 125
 													, type == DEVICE_DEST ? "Destination Device" : "Device Selection"
 													, 1.0f, ALIGN_CENTER, defaultColor);
-		uiDrawObj_t *fwdLabel = DrawLabel(panelRight-35, 282, "\233");
-		uiDrawObj_t *backLabel = DrawLabel(panelLeft+25, 282, "\213");
-		uiDrawObj_t *showAllLabel = DrawStyledLabel(panelLeft+8, 407, "(Z) Show all devices", 0.65f, ALIGN_LEFT, showAllDevices ? defaultColor:deSelectedColor);
+		uiDrawObj_t *fwdLabel = DrawLabel(panelRight-35, 221, "\233");
+		uiDrawObj_t *backLabel = DrawLabel(panelLeft+25, 221, "\213");
+		uiDrawObj_t *showAllLabel = DrawStyledLabel(panelLeft+8, 369, "(Z) Show all devices", 0.65f, ALIGN_LEFT, showAllDevices ? defaultColor:deSelectedColor);
 		DrawAddChild(deviceSelectBox, selectLabel);
 		DrawAddChild(deviceSelectBox, fwdLabel);
 		DrawAddChild(deviceSelectBox, backLabel);
@@ -2771,29 +2771,29 @@ void select_device(int type)
 		}
 
 		textureImage *devImage = &allDevices[curDevice]->deviceTexture;
-		uiDrawObj_t *deviceImage = DrawImage(devImage->textureId, panelCenter, 270-(devImage->realHeight/2), devImage->realWidth, devImage->realHeight, 0, 0.0f, 1.0f, 0.0f, 1.0f, 1);
-		uiDrawObj_t *deviceNameLabel = DrawStyledLabel(panelCenter, 330, (char*)allDevices[curDevice]->deviceName, GetTextScaleToFitInWidthWithMax((char*)allDevices[curDevice]->deviceName, panelRight-panelLeft-20, 0.85f), ALIGN_CENTER, defaultColor);
-		uiDrawObj_t *deviceDescLabel = DrawStyledLabel(panelCenter, 350, (char*)allDevices[curDevice]->deviceDescription, GetTextScaleToFitInWidthWithMax((char*)allDevices[curDevice]->deviceDescription, panelRight-panelLeft-20, 0.65f), ALIGN_CENTER, defaultColor);
+		uiDrawObj_t *deviceImage = DrawImage(devImage->textureId, panelCenter, 215-(devImage->realHeight/2), devImage->realWidth, devImage->realHeight, 0, 0.0f, 1.0f, 0.0f, 1.0f, 1);
+		uiDrawObj_t *deviceNameLabel = DrawStyledLabel(panelCenter, 275, (char*)allDevices[curDevice]->deviceName, GetTextScaleToFitInWidthWithMax((char*)allDevices[curDevice]->deviceName, panelRight-panelLeft-20, 0.85f), ALIGN_CENTER, defaultColor);
+		uiDrawObj_t *deviceDescLabel = DrawStyledLabel(panelCenter, 295, (char*)allDevices[curDevice]->deviceDescription, GetTextScaleToFitInWidthWithMax((char*)allDevices[curDevice]->deviceDescription, panelRight-panelLeft-20, 0.65f), ALIGN_CENTER, defaultColor);
 		DrawAddChild(deviceSelectBox, deviceImage);
 		DrawAddChild(deviceSelectBox, deviceNameLabel);
 		DrawAddChild(deviceSelectBox, deviceDescLabel);
 		if(allDevices[curDevice]->features & FEAT_BOOT_GCM) {
-			uiDrawObj_t *gameBootLabel = DrawStyledLabel(panelCenter, 365, (allDevices[curDevice]->features & FEAT_AUDIO_STREAMING) ? "Supports Game Boot & Audio Streaming":"Supports Game Boot", 0.65f, ALIGN_CENTER, defaultColor);
+			uiDrawObj_t *gameBootLabel = DrawStyledLabel(panelCenter, 310, (allDevices[curDevice]->features & FEAT_AUDIO_STREAMING) ? "Supports Game Boot & Audio Streaming":"Supports Game Boot", 0.65f, ALIGN_CENTER, defaultColor);
 			DrawAddChild(deviceSelectBox, gameBootLabel);
 		}
 		// Memory card port devices, allow for speed selection
 		if(allDevices[curDevice]->features & FEAT_EXI_SPEED) {
-			uiDrawObj_t *exiOptionsLabel = DrawStyledLabel(getVideoMode()->fbWidth-190, 407, "(X) EXI Options", 0.65f, ALIGN_LEFT, inAdvanced ? defaultColor:deSelectedColor);
+			uiDrawObj_t *exiOptionsLabel = DrawStyledLabel(getVideoMode()->fbWidth-190, 369, "(X) EXI Options", 0.65f, ALIGN_LEFT, inAdvanced ? defaultColor:deSelectedColor);
 			DrawAddChild(deviceSelectBox, exiOptionsLabel);
 			if(inAdvanced) {
 				// Draw speed selection if advanced menu is showing.
 				sprintf(txtbuffer, "Speed: %.3g MHz", exiSpeeds[swissSettings.exiSpeed]);
-				uiDrawObj_t *exiSpeedLabel = DrawStyledLabel(getVideoMode()->fbWidth-161, 392, txtbuffer, 0.65f, ALIGN_LEFT, defaultColor);
+				uiDrawObj_t *exiSpeedLabel = DrawStyledLabel(getVideoMode()->fbWidth-161, 354, txtbuffer, 0.65f, ALIGN_LEFT, defaultColor);
 				DrawAddChild(deviceSelectBox, exiSpeedLabel);
 			}
 		}
 		if(allDevices[curDevice]->details) {
-			uiDrawObj_t *deviceDetailLabel = DrawStyledLabel(panelLeft+8, 392, "(Y) Show device details", 0.65f, ALIGN_LEFT, deSelectedColor);
+			uiDrawObj_t *deviceDetailLabel = DrawStyledLabel(panelLeft+8, 354, "(Y) Show device details", 0.65f, ALIGN_LEFT, deSelectedColor);
 			DrawAddChild(deviceSelectBox, deviceDetailLabel);
 		}
 		DrawPublish(deviceSelectBox);

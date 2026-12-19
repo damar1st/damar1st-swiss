@@ -31,6 +31,7 @@
 #include "cheats.h"
 #include "sram.h"
 #include "retro_header.h"
+#include "retro_panther.h"
 
 #define GUI_MSGBOX_ALPHA 225
 
@@ -1953,12 +1954,15 @@ static u16 retroLogoPixels[64*64] __attribute__((aligned(32))) = {
 };
 // RGB565 header artwork supplied in retro_header.h. GX textures are tiled in 4x4 blocks.
 static void retroDrawHeader(void) {
- static GXTexObj tex;
+ static GXTexObj tex, pantherTex;
  static bool ready=false;
  if(!ready) {
   DCFlushRange((void*)retroHeaderPixels,sizeof(retroHeaderPixels));
   GX_InitTexObj(&tex,(void*)retroHeaderPixels,640,108,GX_TF_RGB565,GX_CLAMP,GX_CLAMP,GX_FALSE);
   GX_InitTexObjLOD(&tex,GX_NEAR,GX_NEAR,0,0,0,GX_FALSE,GX_FALSE,GX_ANISO_1);
+  DCFlushRange((void*)retroPantherPixels,sizeof(retroPantherPixels));
+  GX_InitTexObj(&pantherTex,(void*)retroPantherPixels,164,100,GX_TF_RGBA8,GX_CLAMP,GX_CLAMP,GX_FALSE);
+  GX_InitTexObjLOD(&pantherTex,GX_NEAR,GX_NEAR,0,0,0,GX_FALSE,GX_FALSE,GX_ANISO_1);
   ready=true;
  }
  drawInit();
@@ -1968,7 +1972,17 @@ static void retroDrawHeader(void) {
  GX_SetTevOrder(GX_TEVSTAGE0,GX_TEXCOORD0,GX_TEXMAP0,GX_COLOR0A0);
  GX_SetTevOp(GX_TEVSTAGE0,GX_MODULATE);
  GX_SetBlendMode(GX_BM_NONE,GX_BL_ONE,GX_BL_ZERO,GX_LO_CLEAR);
- _drawRect(0,0,640,108,0,(GXColor){255,255,255,255},0,1,0,1);
+ // Skip the old baked-in black logo rectangle. Extend the adjacent
+ // neon trim to the left, preserving the original right-hand artwork.
+ const float split = 180.0f/640.0f;
+ const float edge = 180.5f/640.0f;
+ _drawRect(0,0,180,108,0,(GXColor){255,255,255,255},edge,edge,0,1);
+ _drawRect(180,0,460,108,0,(GXColor){255,255,255,255},split,1,0,1);
+ // Straight-alpha cutout: the banner remains visible outside the silhouette,
+ // while solid black regions within the panther remain opaque.
+ GX_LoadTexObj(&pantherTex,GX_TEXMAP0);
+ GX_SetBlendMode(GX_BM_BLEND,GX_BL_SRCALPHA,GX_BL_INVSRCALPHA,GX_LO_CLEAR);
+ _drawRect(4,4,164,100,0,(GXColor){255,255,255,255},0,1,0,1);
  drawInit();
 }
 static void _DrawTitleBar(uiDrawObj_t *evt) {
