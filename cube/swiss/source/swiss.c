@@ -2740,7 +2740,7 @@ void select_device(int type)
 	while (padsButtonsHeld() & BUTTON_A){ VIDEO_WaitVSync (); }
 	while(1) {
 		// Device selector
-		deviceSelectBox = DrawEmptyBox(panelLeft,115,panelRight,375);
+		deviceSelectBox = DrawEmptyColouredBox(panelLeft,115,panelRight,375,(GXColor){14,14,14,100});
 		uiDrawObj_t *selectLabel = DrawStyledLabel(panelCenter, 125
 													, type == DEVICE_DEST ? "Destination Device" : "Device Selection"
 													, 1.0f, ALIGN_CENTER, defaultColor);
