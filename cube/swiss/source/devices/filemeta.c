@@ -245,6 +245,44 @@ void populate_game_meta(file_handle *f, u32 bannerOffset, u32 bannerSize, u16 fo
 	meta_create_direct_texture(f->meta);
 }
 
+// Read the same title as the file browser without retaining every game's
+// banner in the limited metadata cache. Used only for local SD library sorting.
+bool copyGameCubeDisplayTitle(file_handle *f, char *title, size_t capacity)
+{
+	if (!capacity)
+		return false;
+	if (f->meta && f->meta->displayName && *f->meta->displayName) {
+		strlcpy(title, f->meta->displayName, capacity);
+		return true;
+	}
+	DiskHeader *header = get_gcm_header(f);
+	if (!header) {
+		f->device->closeFile(f);
+		return false;
+	}
+	file_meta temp = {0};
+	temp.bannerSum = 0xFFFF;
+	file_meta *previous = f->meta;
+	f->meta = &temp;
+	u32 bannerOffset = 0, bannerSize = f->size;
+	if (!get_gcm_banner_fast(header, &bannerOffset, &bannerSize))
+		get_gcm_banner(f, header, &bannerOffset, &bannerSize);
+	// A normal GameCube banner is smaller than 8 KiB. Avoid allocating
+	// unbounded data for invalid images just to obtain a sorting key.
+	if ((bannerSize == 0x1960 || bannerSize == 0x1FA0) &&
+	    bannerOffset <= f->size && bannerSize <= f->size - bannerOffset)
+		populate_game_meta(f, bannerOffset, bannerSize, header->RegionCode ? SYS_FONTENC_ANSI : SYS_FONTENC_SJIS);
+	get_gcm_title(header, &temp);
+	bool found = temp.displayName && *temp.displayName;
+	if (found)
+		strlcpy(title, temp.displayName, capacity);
+	f->meta = previous;
+	free(temp.banner);
+	free(header);
+	f->device->closeFile(f);
+	return found;
+}
+
 void populate_dol_meta(file_handle *f) {
 	DOLHEADER dolhdr;
 	f->device->seekFile(f, 0, DEVICE_HANDLER_SEEK_SET);
@@ -436,6 +474,12 @@ void populate_meta(file_handle *f) {
 			}
 		}
 		else if (f->fileType == IS_DIR) {
+			int consoleKind = getConsoleFolderKind(f->name);
+			if (consoleKind >= 0) {
+				f->meta->fileTypeTexObj = &consoleFolderTexObj[consoleKind];
+				f->meta->displayName = getConsoleFolderName(f->name);
+				return;
+			}
 			f->meta->fileTypeTexObj = &dirimgTexObj;
 			
 			file_handle *bannerFile = calloc(1, sizeof(file_handle));

@@ -82,6 +82,8 @@ GXTexObj elfimgTexObj;
 GXTexObj fileimgTexObj;
 GXTexObj gameBoyTexObj[3]; // GB, GBC, GBA
 static u16 gameBoyIconPixels[3][96 * 32] __attribute__((aligned(32)));
+GXTexObj consoleFolderTexObj[CONSOLE_FOLDER_COUNT];
+static u16 consoleFolderIconPixels[CONSOLE_FOLDER_COUNT][96 * 32] __attribute__((aligned(32)));
 GXTexObj fpkgimgTexObj;
 GXTexObj gcmimgTexObj;
 GXTexObj mp3imgTexObj;
@@ -391,6 +393,136 @@ static void initGameBoyIcons(void)
 	}
 }
 
+
+#define CONSOLE_RGB(r,g,b) ((u16)(0x8000 | (((r) >> 3) << 10) | (((g) >> 3) << 5) | ((b) >> 3)))
+
+static void consoleIconPixel(int kind, int x, int y, u16 color)
+{
+	if (x < 0 || x >= 96 || y < 0 || y >= 32)
+		return;
+	int tileOffset = ((y / 4) * 24 + x / 4) * 16;
+	consoleFolderIconPixels[kind][tileOffset + (y % 4) * 4 + x % 4] = color;
+}
+
+static void consoleIconRect(int kind, int x, int y, int w, int h, u16 color)
+{
+	for (int dy = 0; dy < h; ++dy)
+		for (int dx = 0; dx < w; ++dx)
+			consoleIconPixel(kind, x + dx, y + dy, color);
+}
+
+static void consoleIconOval(int kind, int cx, int cy, int rx, int ry, u16 color)
+{
+	for (int y = -ry; y <= ry; ++y)
+		for (int x = -rx; x <= rx; ++x)
+			if (x*x*ry*ry + y*y*rx*rx <= rx*rx*ry*ry)
+				consoleIconPixel(kind, cx+x, cy+y, color);
+}
+
+static void consoleIconDpad(int kind, int x, int y, u16 color)
+{
+	consoleIconRect(kind, x-2, y-5, 5, 11, color);
+	consoleIconRect(kind, x-5, y-2, 11, 5, color);
+}
+
+// Small, original console silhouettes on transparent 96x32 GX textures.
+static void initConsoleFolderIcons(void)
+{
+	const u16 outline = CONSOLE_RGB(196,206,222);
+	const u16 dark = CONSOLE_RGB(24,28,40);
+	const u16 graphite = CONSOLE_RGB(54,60,78);
+	const u16 metal = CONSOLE_RGB(136,145,164);
+	const u16 light = CONSOLE_RGB(231,235,244);
+	const u16 red = CONSOLE_RGB(236,66,80);
+
+	memset(consoleFolderIconPixels, 0, sizeof(consoleFolderIconPixels));
+	for (int k = 0; k < CONSOLE_FOLDER_COUNT; ++k) {
+		switch (k) {
+		case CONSOLE_FOLDER_GC:
+			// Purple cube, top disc lid and front controller ports.
+			consoleIconRect(k, 30, 2, 36, 27, outline);
+			consoleIconRect(k, 31, 3, 34, 12, CONSOLE_RGB(132,117,219));
+			consoleIconOval(k, 48, 9, 12, 5, CONSOLE_RGB(62,54,123));
+			consoleIconOval(k, 48, 8, 8, 3, CONSOLE_RGB(156,146,224));
+			consoleIconRect(k, 31, 15, 34, 13, CONSOLE_RGB(76,68,146));
+			consoleIconRect(k, 34, 16, 28, 10, metal);
+			for (int i = 0; i < 4; ++i)
+				consoleIconOval(k, 38 + i*7, 21, 2, 3, dark);
+			break;
+		case CONSOLE_FOLDER_GB:
+		case CONSOLE_FOLDER_GBC: {
+			bool color = k == CONSOLE_FOLDER_GBC;
+			u16 body = color ? CONSOLE_RGB(39,180,167) : CONSOLE_RGB(188,185,173);
+			consoleIconRect(k, 37, 1, 21, 29, outline);
+			consoleIconRect(k, 38, 2, 19, 27, body);
+			consoleIconRect(k, 40, 4, 15, 13, graphite);
+			consoleIconRect(k, 42, 6, 11, 9,
+				color ? CONSOLE_RGB(130,192,232) : CONSOLE_RGB(155,182,88));
+			// Compact control pad in a vertical handheld.
+			consoleIconRect(k, 41, 18, 3, 7, dark);
+			consoleIconRect(k, 39, 20, 7, 3, dark);
+			consoleIconOval(k, 52, 20, 2, 2, color ? red : CONSOLE_RGB(151,45,91));
+			consoleIconOval(k, 49, 24, 2, 2, color ? red : CONSOLE_RGB(151,45,91));
+			consoleIconRect(k, 43, 26, 5, 1, graphite);
+			break;
+		}
+		case CONSOLE_FOLDER_GBA:
+			// Wide purple handheld.
+			consoleIconOval(k, 48, 16, 30, 13, outline);
+			consoleIconOval(k, 48, 16, 29, 12, CONSOLE_RGB(100,91,180));
+			consoleIconRect(k, 35, 4, 26, 24, graphite);
+			consoleIconRect(k, 37, 6, 22, 20, dark);
+			consoleIconRect(k, 39, 8, 18, 16, CONSOLE_RGB(143,187,209));
+			consoleIconDpad(k, 27, 16, dark);
+			consoleIconOval(k, 69, 13, 3, 3, light);
+			consoleIconOval(k, 64, 20, 3, 3, light);
+			break;
+		case CONSOLE_FOLDER_MD:
+			// Dark low console with a circular cartridge deck.
+			consoleIconOval(k, 48, 16, 32, 13, outline);
+			consoleIconOval(k, 48, 16, 31, 12, graphite);
+			consoleIconOval(k, 38, 14, 14, 10, metal);
+			consoleIconOval(k, 38, 14, 12, 8, dark);
+			consoleIconRect(k, 29, 13, 18, 3, metal);
+			consoleIconRect(k, 57, 8, 11, 3, red);
+			consoleIconRect(k, 58, 13, 10, 5, dark);
+			consoleIconRect(k, 45, 24, 20, 3, dark);
+			consoleIconRect(k, 47, 24, 5, 2, metal);
+			consoleIconRect(k, 58, 24, 5, 2, metal);
+			break;
+		case CONSOLE_FOLDER_SMS:
+			// Angular black console with a red stripe.
+			consoleIconRect(k, 15, 6, 66, 22, outline);
+			consoleIconRect(k, 16, 7, 64, 20, graphite);
+			consoleIconRect(k, 17, 7, 62, 4, metal);
+			consoleIconRect(k, 20, 12, 56, 4, red);
+			consoleIconRect(k, 32, 17, 32, 4, dark);
+			consoleIconRect(k, 20, 22, 56, 4, dark);
+			for (int i = 0; i < 3; ++i)
+				consoleIconRect(k, 24+i*9, 23, 5, 2, metal);
+			break;
+		case CONSOLE_FOLDER_GG:
+			// Black wide handheld with a blue-green screen.
+			consoleIconRect(k, 16, 4, 64, 24, outline);
+			consoleIconRect(k, 17, 5, 62, 22, graphite);
+			consoleIconRect(k, 32, 3, 32, 26, dark);
+			consoleIconRect(k, 35, 6, 26, 20, metal);
+			consoleIconRect(k, 37, 8, 22, 16, CONSOLE_RGB(94,187,180));
+			consoleIconDpad(k, 24, 16, dark);
+			consoleIconOval(k, 72, 12, 3, 3, light);
+			consoleIconOval(k, 67, 20, 3, 3, light);
+			consoleIconRect(k, 64, 6, 3, 2, red);
+			break;
+		}
+		DCFlushRange(consoleFolderIconPixels[k], sizeof(consoleFolderIconPixels[k]));
+		GX_InitTexObj(&consoleFolderTexObj[k], consoleFolderIconPixels[k], 96, 32, GX_TF_RGB5A3, GX_CLAMP, GX_CLAMP, GX_FALSE);
+		GX_InitTexObjLOD(&consoleFolderTexObj[k], GX_NEAR, GX_NEAR, 0, 0, 0, GX_FALSE, GX_FALSE, GX_ANISO_1);
+		GX_InitTexObjUserData(&consoleFolderTexObj[k], NULL);
+	}
+}
+
+#undef CONSOLE_RGB
+
 static void init_textures() 
 {
 	TPL_OpenTPLFromMemory(&imagesTPL, (void *)images_tpl, images_tpl_size);
@@ -439,6 +571,7 @@ static void init_textures()
 	TPL_GetTexture(&imagesTPL, elfimg, &elfimgTexObj);
 	TPL_GetTexture(&imagesTPL, fileimg, &fileimgTexObj);
 	initGameBoyIcons();
+	initConsoleFolderIcons();
 	TPL_GetTexture(&imagesTPL, fpkgimg, &fpkgimgTexObj);
 	TPL_GetTexture(&imagesTPL, gcmimg, &gcmimgTexObj);
 	TPL_GetTexture(&imagesTPL, mp3img, &mp3imgTexObj);

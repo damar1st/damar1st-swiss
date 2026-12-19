@@ -32,6 +32,70 @@ int fileComparator(const void *a1, const void *b1)
 	return strcasecmp(a->name, b->name);
 }
 
+// Keep parent entries and folders first, but sort each group by the name
+// shown in the themed browser rather than by full paths or FAT entry order.
+typedef struct {
+	file_handle *file;
+	const char *label;
+	char *ownedTitle;
+} library_sort_entry;
+
+static int libraryFileComparator(const void *p1, const void *p2)
+{
+	const library_sort_entry *a = p1, *b = p2;
+	if (a->file->fileType != b->file->fileType)
+		return b->file->fileType - a->file->fileType;
+	const char *left = a->label, *right = b->label;
+	while (*left == ' ' || *left == '\t') ++left;
+	while (*right == ' ' || *right == '\t') ++right;
+	int result = strcasecmp(left, right);
+	if (result)
+		return result;
+	return strcmp(a->file->name, b->file->name);
+}
+
+static bool sortLibraryEntries(file_handle **entries, int count)
+{
+	char *path = getDevicePath(curDir.name);
+	if (!isGameSystemPath(curDir.name) && strcasecmp(path, "/games") && strcasecmp(path, "/games/"))
+		return false;
+	if (count <= 1)
+		return true;
+	library_sort_entry *keys = calloc(count, sizeof(*keys));
+	if (!keys)
+		return false;
+	bool localSD = devices[DEVICE_CUR] == &__device_sd_a ||
+	               devices[DEVICE_CUR] == &__device_sd_b ||
+	               devices[DEVICE_CUR] == &__device_sd_c;
+	for (int i = 0; i < count; ++i) {
+		file_handle *file = entries[i];
+		const char *label = getRelativePath(file->name, curDir.name);
+		if (file->fileType == IS_DIR) {
+			const char *consoleName = getConsoleFolderName(file->name);
+			if (consoleName)
+				label = consoleName;
+		} else if (file->fileType == IS_FILE && localSD &&
+		           (endsWith(file->name, ".gcm") || endsWith(file->name, ".iso") ||
+		            endsWith(file->name, ".fdi"))) {
+			char title[256];
+			if (copyGameCubeDisplayTitle(file, title, sizeof(title))) {
+				keys[i].ownedTitle = strdup(title);
+				if (keys[i].ownedTitle)
+					label = keys[i].ownedTitle;
+			}
+		}
+		keys[i].file = file;
+		keys[i].label = label;
+	}
+	qsort(keys, count, sizeof(*keys), libraryFileComparator);
+	for (int i = 0; i < count; ++i) {
+		entries[i] = keys[i].file;
+		free(keys[i].ownedTitle);
+	}
+	free(keys);
+	return true;
+}
+
 int sortFiles(file_handle* dir, int numFiles, file_handle*** sortedDir)
 {
 	int i = 0;
@@ -69,7 +133,8 @@ int sortFiles(file_handle* dir, int numFiles, file_handle*** sortedDir)
 			}
 			dirEntries[i++] = &dir[j];
 		}
-		qsort(dirEntries, i, sizeof(file_handle*), fileComparator);
+		if (!sortLibraryEntries(dirEntries, i))
+			qsort(dirEntries, i, sizeof(file_handle*), fileComparator);
 	}
 	*sortedDir = dirEntries;
 	return i;

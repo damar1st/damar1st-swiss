@@ -167,6 +167,36 @@ bool isGameSystemPath(char *path)
 	return getGameSystemPath(path) != GAME_SYSTEM_PATH_NONE;
 }
 
+// Only the actual top-level console folders get display aliases and icons.
+int getConsoleFolderKind(char *path)
+{
+	const game_system_path_info *info = findGameSystemPath(path);
+	if (!info)
+		return -1;
+	char *folder = getDevicePath(path) + sizeof("/games/") - 1;
+	char *slash = strchr(folder, '/');
+	if (slash && slash[1])
+		return -1;
+	switch (info->type) {
+		case GAME_SYSTEM_PATH_GC: return CONSOLE_FOLDER_GC;
+		case GAME_SYSTEM_PATH_GB: return CONSOLE_FOLDER_GB + info->gbKind;
+		case GAME_SYSTEM_PATH_MD: return CONSOLE_FOLDER_MD;
+		case GAME_SYSTEM_PATH_SMS: return CONSOLE_FOLDER_SMS;
+		case GAME_SYSTEM_PATH_GG: return CONSOLE_FOLDER_GG;
+		default: return -1;
+	}
+}
+
+const char *getConsoleFolderName(char *path)
+{
+	static const char *names[CONSOLE_FOLDER_COUNT] = {
+		"Nintendo GameCube", "Game Boy", "Game Boy Color", "Game Boy Advance",
+		"Sega Mega Drive", "Sega Master System", "Sega Game Gear"
+	};
+	int kind = getConsoleFolderKind(path);
+	return kind >= 0 ? names[kind] : NULL;
+}
+
 char *getExternalPath(char *path)
 {
 	static const struct {

@@ -88,6 +88,7 @@ extern GXTexObj dolcliimgTexObj;
 extern GXTexObj elfimgTexObj;
 extern GXTexObj fileimgTexObj;
 extern GXTexObj gameBoyTexObj[3];
+extern GXTexObj consoleFolderTexObj[];
 extern GXTexObj fpkgimgTexObj;
 extern GXTexObj gcmimgTexObj;
 extern GXTexObj mp3imgTexObj;

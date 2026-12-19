@@ -29,6 +29,18 @@ typedef enum {
 } game_system_path_t;
 game_system_path_t getGameSystemPath(char *path);
 bool isGameSystemPath(char *path);
+typedef enum {
+	CONSOLE_FOLDER_GC,
+	CONSOLE_FOLDER_GB,
+	CONSOLE_FOLDER_GBC,
+	CONSOLE_FOLDER_GBA,
+	CONSOLE_FOLDER_MD,
+	CONSOLE_FOLDER_SMS,
+	CONSOLE_FOLDER_GG,
+	CONSOLE_FOLDER_COUNT
+} console_folder_icon_t;
+int getConsoleFolderKind(char *path);
+const char *getConsoleFolderName(char *path);
 char *getExternalPath(char *path);
 char *stripInvalidChars(char *str);
 void load_auto_dol(int argc, char *argv[]);

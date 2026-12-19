@@ -11,6 +11,7 @@
 #include "deviceHandler.h"
 
 void populate_meta(file_handle *f);
+bool copyGameCubeDisplayTitle(file_handle *f, char *title, size_t capacity);
 void repopulate_meta(file_handle *f);
 file_handle* meta_find_disc2(file_handle *f);
 int meta_find_barrel_game(int curSelection);
