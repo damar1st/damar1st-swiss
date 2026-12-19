@@ -199,6 +199,28 @@ static const char *autoboot_dols[] = {
 	"*/boot.dol",
 	"*/boot2.dol"
 };
+// emGBA reloads /AUTOEXEC.DOL without the CubiBoot environment.
+// If this exact Swiss build is already running from that SD card, do not
+// automatically chain back into the IPL on a homebrew return.
+static bool has_current_sd_autoexec(file_handle *entries, int count) {
+	char trailer[sizeof(GIT_COMMIT) - 1];
+	for (int i = 0; i < count; i++) {
+		if (fnmatch("sd[abc]:/AUTOEXEC.DOL", entries[i].name, FNM_PATHNAME | FNM_CASEFOLD))
+			continue;
+		DOLHEADER dolhdr;
+		devices[DEVICE_CUR]->seekFile(&entries[i], 0, DEVICE_HANDLER_SEEK_SET);
+		int size = 0;
+		if (devices[DEVICE_CUR]->readFile(&entries[i], &dolhdr, DOLHDRLENGTH) == DOLHDRLENGTH) {
+			devices[DEVICE_CUR]->seekFile(&entries[i], DOLSize(&dolhdr), DEVICE_HANDLER_SEEK_SET);
+			size = devices[DEVICE_CUR]->readFile(&entries[i], trailer, sizeof(trailer));
+		}
+		devices[DEVICE_CUR]->closeFile(&entries[i]);
+		if (size >= 7 && memcmp(GIT_COMMIT, trailer, size) == 0)
+			return true;
+	}
+	return false;
+}
+
 void load_auto_dol(int argc, char *argv[]) {
 	char trailer[sizeof(GIT_COMMIT) - 1]; // Don't include the NUL termination in the comparison
 	int trailer_size;
@@ -207,7 +229,12 @@ void load_auto_dol(int argc, char *argv[]) {
 	scanFiles();
 	file_handle *dirEntries = getCurrentDirEntries();
 	int dirEntryCount = getCurrentDirEntryCount();
+	bool homebrewReturn = argc <= 1 && !swissSettings.cubebootInvoked &&
+		has_current_sd_autoexec(dirEntries, dirEntryCount);
 	for (int f = 0; f < countof(autoboot_dols); f++) {
+		if (homebrewReturn && !strcmp(autoboot_dols[f], "sd[abc]:/ipl.dol")) {
+			continue;
+		}
 		for (int i = 0; i < dirEntryCount; i++) {
 			if (!fnmatch(autoboot_dols[f], dirEntries[i].name, FNM_PATHNAME | FNM_CASEFOLD)) {
 				DOLHEADER dolhdr;
