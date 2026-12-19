@@ -96,6 +96,14 @@ char *getDevicePath(char *path)
 	return chr ? chr + 1 : path;
 }
 
+// Keep system-library directories distinct from the flattened legacy game list.
+bool isGameSystemPath(char *path)
+{
+	path = getDevicePath(path);
+	return !strcasecmp(path, "/games/gba") || !strncasecmp(path, "/games/gba/", 11) ||
+	       !strcasecmp(path, "/games/gc") || !strncasecmp(path, "/games/gc/", 10);
+}
+
 char *getExternalPath(char *path)
 {
 	static const struct {
@@ -310,7 +318,8 @@ int find_existing_entry(char *entry, bool load) {
 			getParentPath(entry, curDir.name);
 			if(endsWith(entry, "/default.dol"))
 				getParentPath(curDir.name, curDir.name);
-			while(!fnmatch(swissSettings.flattenDir, curDir.name, FNM_PATHNAME | FNM_CASEFOLD | FNM_LEADING_DIR)
+			while(!isGameSystemPath(curDir.name) &&
+				!fnmatch(swissSettings.flattenDir, curDir.name, FNM_PATHNAME | FNM_CASEFOLD | FNM_LEADING_DIR)
 				&& fnmatch(swissSettings.flattenDir, curDir.name, FNM_PATHNAME | FNM_CASEFOLD) == FNM_NOMATCH)
 				getParentPath(curDir.name, curDir.name);
 			scanFiles();

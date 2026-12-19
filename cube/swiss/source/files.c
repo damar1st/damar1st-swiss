@@ -94,7 +94,7 @@ void scanFiles() {
 	curDirEntryCount = devices[DEVICE_CUR]->readDir(&curDir, &curDirEntries, -1);
 	if(!fnmatch(swissSettings.flattenDir, curDir.name, FNM_PATHNAME | FNM_CASEFOLD)) {
 		for(int i = 0; i < curDirEntryCount; i++) {
-			if(curDirEntries[i].fileType == IS_DIR) {
+			if(curDirEntries[i].fileType == IS_DIR && !isGameSystemPath(curDirEntries[i].name)) {
 				file_handle* dirEntries = NULL;
 				int dirEntryCount = devices[DEVICE_CUR]->readDir(&curDirEntries[i], &dirEntries, -1);
 				if(dirEntryCount > 1) {

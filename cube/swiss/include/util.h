@@ -17,6 +17,7 @@ char *getRelativeName(char *path);
 char *getRelativePath(char *path, char *parentPath);
 bool getParentPath(char *path, char *parentPath);
 char *getDevicePath(char *path);
+bool isGameSystemPath(char *path);
 char *getExternalPath(char *path);
 char *stripInvalidChars(char *str);
 void load_auto_dol(int argc, char *argv[]);

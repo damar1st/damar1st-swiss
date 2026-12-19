@@ -80,6 +80,8 @@ GXTexObj dolimgTexObj;
 GXTexObj dolcliimgTexObj;
 GXTexObj elfimgTexObj;
 GXTexObj fileimgTexObj;
+GXTexObj gameBoyTexObj[3]; // GB, GBC, GBA
+static u16 gameBoyIconPixels[3][96 * 32] __attribute__((aligned(32)));
 GXTexObj fpkgimgTexObj;
 GXTexObj gcmimgTexObj;
 GXTexObj mp3imgTexObj;
@@ -334,6 +336,61 @@ static void disposeEvent(uiDrawObj_t *event) {
 }
 
 
+// Original cartridge pictograms in the same 96x32 footprint as Swiss file icons.
+// RGB5A3 is stored in 4x4 tiles; zero is transparent, bit 15 selects opaque RGB555.
+static void gameBoyIconPixel(int kind, int x, int y, u8 r, u8 g, u8 b)
+{
+	int tileOffset = ((y / 4) * 24 + x / 4) * 16;
+	gameBoyIconPixels[kind][tileOffset + (y % 4) * 4 + x % 4] =
+		0x8000 | ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+}
+
+static void initGameBoyIcons(void)
+{
+	static const u8 letters[4][7] = {
+		{14,17,16,23,17,17,14}, // G
+		{30,17,17,30,17,17,30}, // B
+		{14,17,16,16,16,17,14}, // C
+		{14,17,17,31,17,17,17}  // A
+	};
+	static const u8 accent[3][3] = {{170,204,154}, {143,197,245}, {249,115,91}};
+	memset(gameBoyIconPixels, 0, sizeof(gameBoyIconPixels));
+	for(int k = 0; k < 3; k++) {
+		// Compact system label, plus a stylized cartridge with a metallic shell.
+		int glyphs[3] = {0, 1, k == 1 ? 2 : 3};
+		for(int g = 0; g < (k ? 3 : 2); g++)
+			for(int y = 0; y < 7; y++)
+				for(int x = 0; x < 5; x++)
+					if(letters[glyphs[g]][y] & (1 << (4 - x)))
+						for(int dy = 0; dy < 2; dy++)
+							for(int dx = 0; dx < 2; dx++)
+								gameBoyIconPixel(k, 7 + g*12 + x*2 + dx, 9 + y*2 + dy,
+									accent[k][0], accent[k][1], accent[k][2]);
+
+		int left = k == 2 ? 52 : 57, right = k == 2 ? 90 : 85;
+		for(int y = 3; y < 29; y++)
+			for(int x = left; x <= right; x++) {
+				if(y < 6 && (x < left+3 || x > right-3)) continue;
+				if(y >= 26 && (x < left+3 || x > right-3)) continue;
+				int v = y < 8 ? 176 : y < 20 ? 107 : 78;
+				if(x == left || x == right || y == 3 || y == 28) v = 188;
+				if(x > left+4 && x < right-4 && y >= 9 && y <= 20) {
+					if(y == 9 || y == 20)
+						gameBoyIconPixel(k,x,y,accent[k][0],accent[k][1],accent[k][2]);
+					else
+						gameBoyIconPixel(k,x,y,36,39,48);
+				} else if(y >= 24 && x > left+7 && x < right-7 && (x % 3) != 0)
+					gameBoyIconPixel(k,x,y,212,166,64);
+				else
+					gameBoyIconPixel(k,x,y,v,v,v+6);
+			}
+		DCFlushRange(gameBoyIconPixels[k], sizeof(gameBoyIconPixels[k]));
+		GX_InitTexObj(&gameBoyTexObj[k], gameBoyIconPixels[k], 96, 32, GX_TF_RGB5A3, GX_CLAMP, GX_CLAMP, GX_FALSE);
+		GX_InitTexObjLOD(&gameBoyTexObj[k], GX_NEAR, GX_NEAR, 0, 0, 0, GX_FALSE, GX_FALSE, GX_ANISO_1);
+		GX_InitTexObjUserData(&gameBoyTexObj[k], NULL);
+	}
+}
+
 static void init_textures() 
 {
 	TPL_OpenTPLFromMemory(&imagesTPL, (void *)images_tpl, images_tpl_size);
@@ -381,6 +438,7 @@ static void init_textures()
 	TPL_GetTexture(&imagesTPL, dolcliimg, &dolcliimgTexObj);
 	TPL_GetTexture(&imagesTPL, elfimg, &elfimgTexObj);
 	TPL_GetTexture(&imagesTPL, fileimg, &fileimgTexObj);
+	initGameBoyIcons();
 	TPL_GetTexture(&imagesTPL, fpkgimg, &fpkgimgTexObj);
 	TPL_GetTexture(&imagesTPL, gcmimg, &gcmimgTexObj);
 	TPL_GetTexture(&imagesTPL, mp3img, &mp3imgTexObj);
