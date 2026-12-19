@@ -28,8 +28,16 @@ bool isGameBoyROM(char *filename) {
 	return endsWith(filename, ".gb") || endsWith(filename, ".gbc") || endsWith(filename, ".gba");
 }
 
+// Only treat ambiguous .bin files as Sega ROMs in a Mega Drive library.
+bool isMegaDriveROM(char *filename) {
+	return getGameSystemPath(filename) == GAME_SYSTEM_PATH_MD &&
+		(endsWith(filename, ".md") || endsWith(filename, ".gen") ||
+		 endsWith(filename, ".bin") || endsWith(filename, ".smd") ||
+		 endsWith(filename, ".mdx"));
+}
+
 bool canLoadFileType(char *filename, char **extraExtensions) {
-	if(isGameBoyROM(filename))
+	if(isGameBoyROM(filename) || isMegaDriveROM(filename))
 		return true;
 	char **ext;
 	if(extraExtensions) {
@@ -109,7 +117,9 @@ game_system_path_t getGameSystemPath(char *path)
 		{"gbc", GAME_SYSTEM_PATH_GB}, {"gameboycolor", GAME_SYSTEM_PATH_GB},
 		{"gameboy color", GAME_SYSTEM_PATH_GB}, {"game boy color", GAME_SYSTEM_PATH_GB},
 		{"gba", GAME_SYSTEM_PATH_GB}, {"gameboyadvance", GAME_SYSTEM_PATH_GB},
-		{"gameboy advance", GAME_SYSTEM_PATH_GB}, {"game boy advance", GAME_SYSTEM_PATH_GB}
+		{"gameboy advance", GAME_SYSTEM_PATH_GB}, {"game boy advance", GAME_SYSTEM_PATH_GB},
+		{"md", GAME_SYSTEM_PATH_MD}, {"megadrive", GAME_SYSTEM_PATH_MD},
+		{"mega drive", GAME_SYSTEM_PATH_MD}, {"genesis", GAME_SYSTEM_PATH_MD}
 	};
 	path = getDevicePath(path);
 	if (strncasecmp(path, "/games/", sizeof("/games/") - 1))

@@ -304,6 +304,10 @@ void populate_meta(file_handle *f) {
 				f->meta->fileTypeTexObj = &fpkgimgTexObj;
 			else if(endsWith(f->name,".mp3"))
 				f->meta->fileTypeTexObj = &mp3imgTexObj;
+			else if(isMegaDriveROM(f->name)) {
+				f->meta->fileTypeTexObj = &fileimgTexObj;
+				strcpy(f->meta->osType, "MD");
+			}
 			else if(isGameBoyROM(f->name)) {
 				int kind = gameboy_rom_kind(f);
 				f->meta->fileTypeTexObj = &gameBoyTexObj[kind];

@@ -47,6 +47,10 @@ int sortFiles(file_handle* dir, int numFiles, file_handle*** sortedDir)
 						if(!isGameBoyROM(dir[j].name))
 							continue;
 					}
+					else if(system == GAME_SYSTEM_PATH_MD) {
+						if(!isMegaDriveROM(dir[j].name))
+							continue;
+					}
 					else if(system == GAME_SYSTEM_PATH_GC) {
 						if(!endsWith(path, ".iso") && !endsWith(path, ".gcm") &&
 						   !endsWith(path, ".fdi") && !endsWith(path, ".tgc") &&

@@ -1567,6 +1567,66 @@ static void boot_gameboy_rom(void)
 	free(romPath);
 }
 
+// Genesis Plus GX accepts a directory (including trailing slash) and filename.
+static void boot_megadrive_rom(void)
+{
+	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
+	if(device != &__device_sd_a && device != &__device_sd_b && device != &__device_sd_c) {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Mega Drive ROMs require an SD card adapter."));
+		sleep(3);
+		DrawDispose(msgBox);
+		return;
+	}
+
+	// Prefer the low-memory version designed for ARAM-based DOL loaders.
+	static const char *emulatorPaths[] = {
+		"emulators/genplus/genplus_cube_low-mem.dol",
+		"genplus_cube_low-mem.dol",
+		"emulators/genplus/genplus_cube.dol",
+		"genplus_cube.dol"
+	};
+	file_handle emulator = {0};
+	bool found = false;
+	for(int i = 0; i < countof(emulatorPaths); i++) {
+		memset(&emulator, 0, sizeof(emulator));
+		emulator.device = device;
+		concat_path(emulator.name, device->initial->name, emulatorPaths[i]);
+		if(device->statFile(&emulator) == 0 && emulator.fileType == IS_FILE && emulator.size) {
+			found = true;
+			break;
+		}
+		device->closeFile(&emulator);
+	}
+	if(!found) {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Genesis Plus GX not found.\n/emulators/genplus/genplus_cube_low-mem.dol"));
+		sleep(4);
+		DrawDispose(msgBox);
+		return;
+	}
+
+	char *romPath = getExternalPath(curFile.name);
+	char *name = romPath ? strrchr(romPath, '/') : NULL;
+	// Genesis Plus GX's history stores each of the two arguments in 256 bytes.
+	char directory[256];
+	if(!name || !name[1] || (size_t)(name + 1 - romPath) >= sizeof(directory) ||
+	   strlen(name + 1) >= sizeof(directory)) {
+		device->closeFile(&emulator);
+		free(romPath);
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Mega Drive ROM path is too long or invalid."));
+		sleep(3);
+		DrawDispose(msgBox);
+		return;
+	}
+	size_t directoryLength = name + 1 - romPath;
+	memcpy(directory, romPath, directoryLength);
+	directory[directoryLength] = '\0';
+	char *argv[] = { emulator.name, directory, name + 1 };
+	print_debug("Launching Genesis Plus GX ROM: %s%s\n", directory, name + 1);
+	boot_dol_with_options(&emulator, 3, argv, false);
+	device->closeFile(&emulator);
+	free(romPath);
+}
+
 /* Manage file  - The user will be asked what they want to do with the currently selected file - copy/move/delete*/
 bool manage_file() {
 	bool isFile = curFile.fileType == IS_FILE;
@@ -2373,6 +2433,10 @@ void load_file()
 		
 	//if it's a DOL, boot it
 	if(strlen(fileName)>4) {
+		if(isMegaDriveROM(fileName)) {
+			boot_megadrive_rom();
+			return;
+		}
 		if(isGameBoyROM(fileName)) {
 			boot_gameboy_rom();
 			return;
