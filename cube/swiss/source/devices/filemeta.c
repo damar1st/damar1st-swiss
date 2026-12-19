@@ -265,6 +265,26 @@ void populate_dol_meta(file_handle *f) {
 	}
 }
 
+// GB and GBC ROMs can both use .gb. A valid cartridge header is authoritative.
+static int gameboy_rom_kind(file_handle *f)
+{
+	if (endsWith(f->name, ".gba"))
+		return 2;
+	int kind = endsWith(f->name, ".gbc") ? 1 : 0;
+	if (f->size < 0x200)
+		return kind;
+	u8 *header = readFileBlockAligned(f, 0, 0x200);
+	if (!header)
+		return kind;
+	u8 checksum = 0;
+	for (int i = 0x134; i <= 0x14C; i++)
+		checksum = checksum - header[i] - 1;
+	if (checksum == header[0x14D])
+		kind = (header[0x143] == 0x80 || header[0x143] == 0xC0) ? 1 : 0;
+	free(header);
+	return kind;
+}
+
 void populate_meta(file_handle *f) {
 	// If the meta hasn't been created, lets read it.
 	if(!f->meta && (f->meta = meta_alloc())) {
@@ -285,7 +305,7 @@ void populate_meta(file_handle *f) {
 			else if(endsWith(f->name,".mp3"))
 				f->meta->fileTypeTexObj = &mp3imgTexObj;
 			else if(isGameBoyROM(f->name)) {
-				int kind = endsWith(f->name, ".gba") ? 2 : endsWith(f->name, ".gbc") ? 1 : 0;
+				int kind = gameboy_rom_kind(f);
 				f->meta->fileTypeTexObj = &gameBoyTexObj[kind];
 				strcpy(f->meta->osType, kind == 2 ? "GBA" : kind == 1 ? "GBC" : "GB");
 			}
