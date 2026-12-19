@@ -47,8 +47,9 @@ int sortFiles(file_handle* dir, int numFiles, file_handle*** sortedDir)
 						if(!isGameBoyROM(dir[j].name))
 							continue;
 					}
-					else if(system == GAME_SYSTEM_PATH_MD) {
-						if(!isMegaDriveROM(dir[j].name))
+					else if(system == GAME_SYSTEM_PATH_MD || system == GAME_SYSTEM_PATH_SMS ||
+					        system == GAME_SYSTEM_PATH_GG) {
+						if(!isSegaROM(dir[j].name))
 							continue;
 					}
 					else if(system == GAME_SYSTEM_PATH_GC) {

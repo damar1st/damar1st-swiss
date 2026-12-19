@@ -29,16 +29,25 @@ bool isGameBoyROM(char *filename) {
 		(endsWith(filename, ".zip") && getGameBoyLibraryKind(filename) >= 0);
 }
 
-// Only treat ambiguous .bin files as Sega ROMs in a Mega Drive library.
-bool isMegaDriveROM(char *filename) {
-	return getGameSystemPath(filename) == GAME_SYSTEM_PATH_MD &&
-		(endsWith(filename, ".md") || endsWith(filename, ".gen") ||
-		 endsWith(filename, ".bin") || endsWith(filename, ".smd") ||
-		 endsWith(filename, ".mdx"));
+// Genesis Plus GX selects hardware by ROM extension, including the inner
+// extension in a ZIP. Raw .bin files are only treated as Mega Drive ROMs.
+bool isSegaROM(char *filename) {
+	switch(getGameSystemPath(filename)) {
+		case GAME_SYSTEM_PATH_MD:
+			return endsWith(filename, ".md") || endsWith(filename, ".gen") ||
+			       endsWith(filename, ".bin") || endsWith(filename, ".smd") ||
+			       endsWith(filename, ".mdx") || endsWith(filename, ".zip");
+		case GAME_SYSTEM_PATH_SMS:
+			return endsWith(filename, ".sms") || endsWith(filename, ".zip");
+		case GAME_SYSTEM_PATH_GG:
+			return endsWith(filename, ".gg") || endsWith(filename, ".zip");
+		default:
+			return false;
+	}
 }
 
 bool canLoadFileType(char *filename, char **extraExtensions) {
-	if(isGameBoyROM(filename) || isMegaDriveROM(filename))
+	if(isGameBoyROM(filename) || isSegaROM(filename))
 		return true;
 	char **ext;
 	if(extraExtensions) {
@@ -123,7 +132,11 @@ static const game_system_path_info *findGameSystemPath(char *path)
 		{"gba", GAME_SYSTEM_PATH_GB, 2}, {"gameboyadvance", GAME_SYSTEM_PATH_GB, 2},
 		{"gameboy advance", GAME_SYSTEM_PATH_GB, 2}, {"game boy advance", GAME_SYSTEM_PATH_GB, 2},
 		{"md", GAME_SYSTEM_PATH_MD, -1}, {"megadrive", GAME_SYSTEM_PATH_MD, -1},
-		{"mega drive", GAME_SYSTEM_PATH_MD, -1}, {"genesis", GAME_SYSTEM_PATH_MD, -1}
+		{"mega drive", GAME_SYSTEM_PATH_MD, -1}, {"genesis", GAME_SYSTEM_PATH_MD, -1},
+		{"sms", GAME_SYSTEM_PATH_SMS, -1}, {"mastersystem", GAME_SYSTEM_PATH_SMS, -1},
+		{"master system", GAME_SYSTEM_PATH_SMS, -1}, {"sega master system", GAME_SYSTEM_PATH_SMS, -1},
+		{"gg", GAME_SYSTEM_PATH_GG, -1}, {"gamegear", GAME_SYSTEM_PATH_GG, -1},
+		{"game gear", GAME_SYSTEM_PATH_GG, -1}, {"sega game gear", GAME_SYSTEM_PATH_GG, -1}
 	};
 	path = getDevicePath(path);
 	if (strncasecmp(path, "/games/", sizeof("/games/") - 1))

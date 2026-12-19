@@ -310,9 +310,11 @@ void populate_meta(file_handle *f) {
 				f->meta->fileTypeTexObj = &fpkgimgTexObj;
 			else if(endsWith(f->name,".mp3"))
 				f->meta->fileTypeTexObj = &mp3imgTexObj;
-			else if(isMegaDriveROM(f->name)) {
+			else if(isSegaROM(f->name)) {
+				game_system_path_t kind = getGameSystemPath(f->name);
 				f->meta->fileTypeTexObj = &fileimgTexObj;
-				strcpy(f->meta->osType, "MD");
+				strcpy(f->meta->osType, kind == GAME_SYSTEM_PATH_SMS ? "SMS" :
+				                       kind == GAME_SYSTEM_PATH_GG ? "GG" : "MD");
 			}
 			else if(isGameBoyROM(f->name)) {
 				int kind = gameboy_rom_kind(f);

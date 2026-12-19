@@ -12,7 +12,7 @@
 char *endsWith(char *str, char *end);
 bool isGameBoyROM(char *filename);
 int getGameBoyLibraryKind(char *path);
-bool isMegaDriveROM(char *filename);
+bool isSegaROM(char *filename);
 bool canLoadFileType(char *filename, char **extraExtensions);
 bool checkExtension(char *filename, char **extraExtensions);
 char *getRelativeName(char *path);
@@ -23,7 +23,9 @@ typedef enum {
 	GAME_SYSTEM_PATH_NONE,
 	GAME_SYSTEM_PATH_GC,
 	GAME_SYSTEM_PATH_GB,
-	GAME_SYSTEM_PATH_MD
+	GAME_SYSTEM_PATH_MD,
+	GAME_SYSTEM_PATH_SMS,
+	GAME_SYSTEM_PATH_GG
 } game_system_path_t;
 game_system_path_t getGameSystemPath(char *path);
 bool isGameSystemPath(char *path);

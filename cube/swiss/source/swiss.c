@@ -1568,11 +1568,11 @@ static void boot_gameboy_rom(void)
 }
 
 // Genesis Plus GX accepts a directory (including trailing slash) and filename.
-static void boot_megadrive_rom(void)
+static void boot_sega_rom(void)
 {
 	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
 	if(device != &__device_sd_a && device != &__device_sd_b && device != &__device_sd_c) {
-		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Mega Drive ROMs require an SD card adapter."));
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Sega ROMs require an SD card adapter."));
 		sleep(3);
 		DrawDispose(msgBox);
 		return;
@@ -1612,7 +1612,7 @@ static void boot_megadrive_rom(void)
 	   strlen(name + 1) >= sizeof(directory)) {
 		device->closeFile(&emulator);
 		free(romPath);
-		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Mega Drive ROM path is too long or invalid."));
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Sega ROM path is too long or invalid."));
 		sleep(3);
 		DrawDispose(msgBox);
 		return;
@@ -2433,8 +2433,8 @@ void load_file()
 		
 	//if it's a DOL, boot it
 	if(strlen(fileName)>4) {
-		if(isMegaDriveROM(fileName)) {
-			boot_megadrive_rom();
+		if(isSegaROM(fileName)) {
+			boot_sega_rom();
 			return;
 		}
 		if(isGameBoyROM(fileName)) {
