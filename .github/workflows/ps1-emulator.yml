@@ -26,12 +26,13 @@ jobs:
           persist-credentials: false
 
       - name: Checkout upstream CubeSX with loader return fix
-        uses: actions/checkout@v4
-        with:
-          repository: emukidid/pcsxgc
-          ref: a30b271718541dce8a8fe161b56b90553f66ab7d
-          path: emulator
-          persist-credentials: false
+        run: |
+          # Upstream includes an unused frontend gitlink without .gitmodules.
+          # Fetch the pinned tree without checkout action submodule cleanup.
+          git init emulator
+          git -C emulator remote add origin https://github.com/emukidid/pcsxgc.git
+          git -C emulator fetch --depth=1 origin a30b271718541dce8a8fe161b56b90553f66ab7d
+          git -C emulator checkout --detach FETCH_HEAD
 
       - name: Build GameCube DOLs
         working-directory: emulator
