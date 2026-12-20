@@ -246,6 +246,7 @@ int getConsoleFolderKind(char *path)
 		case GAME_SYSTEM_PATH_GG: return CONSOLE_FOLDER_GG;
 		case GAME_SYSTEM_PATH_NES: return CONSOLE_FOLDER_NES;
 		case GAME_SYSTEM_PATH_SNES: return CONSOLE_FOLDER_SNES;
+		case GAME_SYSTEM_PATH_N64: return CONSOLE_FOLDER_N64;
 		default: return -1;
 	}
 }
@@ -255,7 +256,7 @@ const char *getConsoleFolderName(char *path)
 	static const char *names[CONSOLE_FOLDER_COUNT] = {
 		"Nintendo GameCube", "Game Boy", "Game Boy Color", "Game Boy Advance",
 		"Sega Mega Drive", "Sega Master System", "Sega Game Gear",
-		"Nintendo NES", "Super Nintendo"
+		"Nintendo NES", "Super Nintendo", "Nintendo 64"
 	};
 	int kind = getConsoleFolderKind(path);
 	return kind >= 0 ? names[kind] : NULL;

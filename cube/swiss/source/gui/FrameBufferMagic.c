@@ -83,7 +83,14 @@ GXTexObj fileimgTexObj;
 GXTexObj gameBoyTexObj[3]; // GB, GBC, GBA
 static u16 gameBoyIconPixels[3][96 * 32] __attribute__((aligned(32)));
 GXTexObj consoleFolderTexObj[CONSOLE_FOLDER_COUNT];
-static u16 consoleFolderIconPixels[CONSOLE_FOLDER_COUNT][96 * 32] __attribute__((aligned(32)));
+// Keep the original static texture footprint; allocate the new icon at runtime.
+static u16 consoleFolderIconPixels[CONSOLE_FOLDER_N64][96 * 32] __attribute__((aligned(32)));
+static u16 *n64IconPixels;
+
+static u16 *consoleIconBuffer(int kind)
+{
+	return kind == CONSOLE_FOLDER_N64 ? n64IconPixels : consoleFolderIconPixels[kind];
+}
 GXTexObj fpkgimgTexObj;
 GXTexObj gcmimgTexObj;
 GXTexObj mp3imgTexObj;
@@ -401,7 +408,7 @@ static void consoleIconPixel(int kind, int x, int y, u16 color)
 	if (x < 0 || x >= 96 || y < 0 || y >= 32)
 		return;
 	int tileOffset = ((y / 4) * 24 + x / 4) * 16;
-	consoleFolderIconPixels[kind][tileOffset + (y % 4) * 4 + x % 4] = color;
+	consoleIconBuffer(kind)[tileOffset + (y % 4) * 4 + x % 4] = color;
 }
 
 static void consoleIconRect(int kind, int x, int y, int w, int h, u16 color)
@@ -436,7 +443,14 @@ static void initConsoleFolderIcons(void)
 	const u16 red = CONSOLE_RGB(236,66,80);
 
 	memset(consoleFolderIconPixels, 0, sizeof(consoleFolderIconPixels));
+	if (!n64IconPixels) n64IconPixels = memalign(32, sizeof(consoleFolderIconPixels[0]));
 	for (int k = 0; k < CONSOLE_FOLDER_COUNT; ++k) {
+		u16 *pixels = consoleIconBuffer(k);
+		if (!pixels) {
+			consoleFolderTexObj[k] = dirimgTexObj;
+			continue;
+		}
+		memset(pixels, 0, sizeof(consoleFolderIconPixels[0]));
 		switch (k) {
 		case CONSOLE_FOLDER_GC:
 			// Purple cube, top disc lid and front controller ports.
@@ -539,9 +553,26 @@ static void initConsoleFolderIcons(void)
 			consoleIconRect(k, 37, 24, 8, 3, dark);
 			consoleIconRect(k, 51, 24, 8, 3, dark);
 			break;
+		case CONSOLE_FOLDER_N64:
+			// Rounded charcoal console with top cartridge slot and four front ports.
+			consoleIconOval(k, 48, 16, 33, 14, outline);
+			consoleIconOval(k, 48, 16, 32, 13, graphite);
+			consoleIconOval(k, 48, 11, 27, 8, metal);
+			consoleIconOval(k, 48, 11, 26, 7, graphite);
+			consoleIconRect(k, 34, 7, 28, 4, dark);
+			consoleIconRect(k, 35, 7, 26, 1, metal);
+			consoleIconRect(k, 24, 12, 7, 3, dark);
+			consoleIconRect(k, 65, 12, 7, 3, dark);
+			consoleIconOval(k, 48, 22, 28, 7, dark);
+			for (int i = 0; i < 4; ++i) {
+				consoleIconOval(k, 30 + i*12, 23, 4, 3, metal);
+				consoleIconOval(k, 30 + i*12, 23, 2, 2, dark);
+			}
+			consoleIconRect(k, 47, 17, 3, 2, red);
+			break;
 		}
-		DCFlushRange(consoleFolderIconPixels[k], sizeof(consoleFolderIconPixels[k]));
-		GX_InitTexObj(&consoleFolderTexObj[k], consoleFolderIconPixels[k], 96, 32, GX_TF_RGB5A3, GX_CLAMP, GX_CLAMP, GX_FALSE);
+		DCFlushRange(pixels, sizeof(consoleFolderIconPixels[0]));
+		GX_InitTexObj(&consoleFolderTexObj[k], pixels, 96, 32, GX_TF_RGB5A3, GX_CLAMP, GX_CLAMP, GX_FALSE);
 		GX_InitTexObjLOD(&consoleFolderTexObj[k], GX_NEAR, GX_NEAR, 0, 0, 0, GX_FALSE, GX_FALSE, GX_ANISO_1);
 		GX_InitTexObjUserData(&consoleFolderTexObj[k], NULL);
 	}

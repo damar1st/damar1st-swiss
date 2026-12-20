@@ -348,6 +348,10 @@ void populate_meta(file_handle *f) {
 				f->meta->fileTypeTexObj = &fpkgimgTexObj;
 			else if(endsWith(f->name,".mp3"))
 				f->meta->fileTypeTexObj = &mp3imgTexObj;
+			else if(isN64ROM(f->name)) {
+				f->meta->fileTypeTexObj = &consoleFolderTexObj[CONSOLE_FOLDER_N64];
+				strcpy(f->meta->osType, "N64");
+			}
 			else if(isNintendoROM(f->name)) {
 				bool snes = getGameSystemPath(f->name) == GAME_SYSTEM_PATH_SNES;
 				f->meta->fileTypeTexObj = &consoleFolderTexObj[snes ? CONSOLE_FOLDER_SNES : CONSOLE_FOLDER_NES];

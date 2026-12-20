@@ -45,6 +45,7 @@ typedef enum {
 	CONSOLE_FOLDER_GG,
 	CONSOLE_FOLDER_NES,
 	CONSOLE_FOLDER_SNES,
+	CONSOLE_FOLDER_N64,
 	CONSOLE_FOLDER_COUNT
 } console_folder_icon_t;
 int getConsoleFolderKind(char *path);
