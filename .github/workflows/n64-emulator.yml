@@ -34,9 +34,6 @@ jobs:
         run: |
           apt-get update
           apt-get install -y python3
-          if [ ! -f "$DEVKITPRO/portlibs/ppc/lib/libdb.a" ]; then
-            dkp-pacman -S --noconfirm --needed ppc-db
-          fi
 
       - name: Enable Swiss ROM launch on GameCube
         working-directory: emulator
@@ -44,7 +41,11 @@ jobs:
 
       - name: Build GameCube DOL
         working-directory: emulator
-        run: make -f Makefile.glN64_gc -j3 all
+        run: |
+          # glN64 GameCube does not use the Rice texture database.
+          # Remove the shared Makefile linker dependency for this target only.
+          sed -i 's/ -ldb / /g' Makefile.base
+          make -f Makefile.glN64_gc -j3 all
 
       - name: Prepare SD card files
         run: |
