@@ -14,6 +14,7 @@ bool isGameBoyROM(char *filename);
 int getGameBoyLibraryKind(char *path);
 bool isSegaROM(char *filename);
 bool isNintendoROM(char *filename);
+bool isN64ROM(char *filename);
 bool canLoadFileType(char *filename, char **extraExtensions);
 bool checkExtension(char *filename, char **extraExtensions);
 char *getRelativeName(char *path);
@@ -28,7 +29,8 @@ typedef enum {
 	GAME_SYSTEM_PATH_SMS,
 	GAME_SYSTEM_PATH_GG,
 	GAME_SYSTEM_PATH_NES,
-	GAME_SYSTEM_PATH_SNES
+	GAME_SYSTEM_PATH_SNES,
+	GAME_SYSTEM_PATH_N64
 } game_system_path_t;
 game_system_path_t getGameSystemPath(char *path);
 bool isGameSystemPath(char *path);

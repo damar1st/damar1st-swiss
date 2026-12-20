@@ -62,8 +62,13 @@ bool isNintendoROM(char *filename) {
 	}
 }
 
+bool isN64ROM(char *filename) {
+	return getGameSystemPath(filename) == GAME_SYSTEM_PATH_N64 &&
+	       (endsWith(filename, ".z64") || endsWith(filename, ".n64") || endsWith(filename, ".v64"));
+}
+
 bool canLoadFileType(char *filename, char **extraExtensions) {
-	if(isGameBoyROM(filename) || isSegaROM(filename) || isNintendoROM(filename))
+	if(isGameBoyROM(filename) || isSegaROM(filename) || isNintendoROM(filename) || isN64ROM(filename))
 		return true;
 	char **ext;
 	if(extraExtensions) {
@@ -156,7 +161,8 @@ static const game_system_path_info *findGameSystemPath(char *path)
 		{"nes", GAME_SYSTEM_PATH_NES, -1}, {"famicom", GAME_SYSTEM_PATH_NES, -1},
 		{"nintendo nes", GAME_SYSTEM_PATH_NES, -1},
 		{"snes", GAME_SYSTEM_PATH_SNES, -1}, {"super nintendo", GAME_SYSTEM_PATH_SNES, -1},
-		{"super famicom", GAME_SYSTEM_PATH_SNES, -1}
+		{"super famicom", GAME_SYSTEM_PATH_SNES, -1},
+		{"n64", GAME_SYSTEM_PATH_N64, -1}, {"nintendo 64", GAME_SYSTEM_PATH_N64, -1}
 	};
 	path = getDevicePath(path);
 	if (strncasecmp(path, "/games/", sizeof("/games/") - 1))

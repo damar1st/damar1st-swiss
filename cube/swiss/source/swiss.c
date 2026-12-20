@@ -1675,6 +1675,48 @@ static void boot_nintendo_rom(void)
 	device->closeFile(&emulator);
 }
 
+static void boot_n64_rom(void)
+{
+	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
+	const char *slot = device == &__device_sd_a ? "a" :
+	                   device == &__device_sd_b ? "b" :
+	                   device == &__device_sd_c ? "c" : NULL;
+	const char *error = NULL;
+	file_handle emulator = {0};
+	char *romPath = NULL;
+	if (!slot) {
+		error = "Cube64 requires an SD card adapter.";
+		goto done;
+	}
+	emulator.device = device;
+	concat_path(emulator.name, device->initial->name, "emulators/cube64/cube64-glN64.dol");
+	if (device->statFile(&emulator) != 0 || emulator.fileType != IS_FILE || !emulator.size) {
+		error = "Cube64 not found.\n/emulators/cube64/cube64-glN64.dol";
+		goto done;
+	}
+	const char *path = getDevicePath(curFile.name);
+	if (strlen(path) + 3 >= 192) {
+		error = "N64 ROM path is too long.";
+		goto done;
+	}
+	romPath = malloc(strlen(path) + 4);
+	if (!romPath) {
+		error = "Cannot allocate ROM path.";
+		goto done;
+	}
+	sprintf(romPath, "sd:%s", path);
+	char *argv[] = { emulator.name, romPath, (char *)slot };
+	boot_dol_with_options(&emulator, 3, argv, false);
+done:
+	if (emulator.device) device->closeFile(&emulator);
+	free(romPath);
+	if (error) {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, error));
+		sleep(4);
+		DrawDispose(msgBox);
+	}
+}
+
 /* Manage file  - The user will be asked what they want to do with the currently selected file - copy/move/delete*/
 bool manage_file() {
 	bool isFile = curFile.fileType == IS_FILE;
@@ -2481,6 +2523,10 @@ void load_file()
 		
 	//if it's a DOL, boot it
 	if(strlen(fileName)>4) {
+		if(isN64ROM(fileName)) {
+			boot_n64_rom();
+			return;
+		}
 		if(isNintendoROM(fileName)) {
 			boot_nintendo_rom();
 			return;

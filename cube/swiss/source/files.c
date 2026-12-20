@@ -128,6 +128,9 @@ int sortFiles(file_handle* dir, int numFiles, file_handle*** sortedDir)
 						if(!isNintendoROM(dir[j].name))
 							continue;
 					}
+					else if(system == GAME_SYSTEM_PATH_N64) {
+						if(!isN64ROM(dir[j].name)) continue;
+					}
 					else if(system == GAME_SYSTEM_PATH_GC) {
 						if(!endsWith(path, ".iso") && !endsWith(path, ".gcm") &&
 						   !endsWith(path, ".fdi") && !endsWith(path, ".tgc") &&
