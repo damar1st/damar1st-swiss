@@ -1683,6 +1683,7 @@ static void boot_n64_rom(void)
 	                   device == &__device_sd_b ? "b" :
 	                   device == &__device_sd_c ? "c" : NULL;
 	const char *error = NULL;
+	char missing[128];
 	file_handle emulator = {0};
 	char *romPath = NULL;
 	if (!slot) {
@@ -1695,23 +1696,22 @@ static void boot_n64_rom(void)
 	strcpy(rom.name, curFile.name);
 	FILE *stream = openFileStream(&rom);
 	const char *extension = strrchr(rom.name, '.');
-	int memory = n64_memory_size(stream, extension && !strcasecmp(extension, ".zip"));
+	n64_variant variant = n64_select_variant(stream, extension && !strcasecmp(extension, ".zip"));
 	if (stream) fclose(stream);
 	else device->closeFile(&rom);
-	if (!memory) {
+	if (variant == N64_INVALID) {
 		error = "Cannot read N64 ROM header.\nZIP must contain one supported N64 ROM.";
 		goto done;
 	}
-	const char *emulatorPath = memory == 8 ? "emulators/cube64/cube64-glN64-exp.dol" :
-	                                      "emulators/cube64/cube64-glN64.dol";
+	const char *emulatorPath = n64_emulator_path(variant);
 	emulator.device = device;
 	concat_path(emulator.name, device->initial->name, emulatorPath);
 	if (device->statFile(&emulator) != 0 || emulator.fileType != IS_FILE || !emulator.size) {
-		error = memory == 8 ? "Cube64 Expansion Pak not found.\n/emulators/cube64/cube64-glN64-exp.dol" :
-		                      "Cube64 not found.\n/emulators/cube64/cube64-glN64.dol";
+		snprintf(missing, sizeof(missing), "Cube64 variant not found.\n/%s", emulatorPath);
+		error = missing;
 		goto done;
 	}
-	print_debug("Cube64 ROM memory: %d MB\n", memory);
+	print_debug("Cube64 ROM variant: %s\n", emulatorPath);
 	const char *path = getDevicePath(curFile.name);
 	if (strlen(path) + 3 >= 192) {
 		error = "N64 ROM path is too long.";

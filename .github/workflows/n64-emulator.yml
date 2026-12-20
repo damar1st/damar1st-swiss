@@ -42,8 +42,8 @@ jobs:
       - name: Build GameCube DOL
         working-directory: emulator
         run: |
-          # glN64 GameCube does not use the Rice texture database.
-          # Remove the shared Makefile linker dependency for this target only.
+          # GameCube uses the built-in Rice INI and does not need Berkeley DB.
+          # The pinned shared Makefile still requests the unused library.
           sed -i 's/ -ldb / /g' Makefile.base
           make -f Makefile.glN64_gc -j3 all
 
@@ -54,10 +54,23 @@ jobs:
           make -f Makefile.glN64_gc_exp clean
           make -f Makefile.glN64_gc_exp -j3 all
 
+      - name: Build GameCube Rice DOL
+        working-directory: emulator
+        run: |
+          make -f Makefile.Rice_gc clean
+          make -f Makefile.Rice_gc -j3 all
+
+      - name: Build GameCube Rice Expansion Pak DOL
+        working-directory: emulator
+        run: |
+          make -f Makefile.Rice_gc_exp clean
+          make -f Makefile.Rice_gc_exp -j3 all
+
       - name: Prepare SD card files
         run: |
           mkdir -p dist/emulators/cube64 dist/games/N64 dist/wii64/saves dist/wii64/roms
-          cp emulator/cube64-glN64.dol emulator/cube64-glN64-exp.dol dist/emulators/cube64/
+          cp emulator/cube64-glN64.dol emulator/cube64-glN64-exp.dol emulator/cube64-Rice.dol emulator/cube64-Rice-exp.dol dist/emulators/cube64/
+          cp emulator/release/cube64/wii64/RiceVideoLinux.ini dist/wii64/
           cp swiss/tools/n64-emulator/README.md dist/N64-README.md
           touch dist/games/N64/.keep dist/wii64/saves/.keep dist/wii64/roms/.keep
 

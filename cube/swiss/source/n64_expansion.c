@@ -97,7 +97,7 @@ static bool zip_header(FILE *f, unsigned char header[64]) {
     return valid;
 }
 
-int n64_memory_size(FILE *rom, bool zip) {
+n64_variant n64_select_variant(FILE *rom, bool zip) {
     unsigned char h[64];
     if (!rom || !(zip ? zip_header(rom, h) : read_at(rom, 0, h, sizeof(h)))) return 0;
     unsigned swap;
@@ -107,10 +107,29 @@ int n64_memory_size(FILE *rom, bool zip) {
     else return 0;
     // Cartridge ID bytes, independent of name, region and ROM byte order.
     unsigned char a = h[0x3c ^ swap], b = h[0x3d ^ swap];
-    if ((a == 'D' && b == 'O') || // Donkey Kong 64
-        (a == 'Z' && b == 'S') || // Majora's Mask
-        (a == 'P' && b == 'D') || // Perfect Dark (campaign)
-        (a == 'S' && b == 'Q'))   // StarCraft 64 (Brood War/multiplayer)
-        return 8;
-    return 4;
+    unsigned id = ((unsigned)a << 8) | b;
+    // Keep the existing Expansion Pak allowlist. Graphics selection is independent.
+    bool expansion = id == 0x444f || // DO: Donkey Kong 64
+                     id == 0x5a53 || // ZS: Majora's Mask
+                     id == 0x5044 || // PD: Perfect Dark
+                     id == 0x5351;   // SQ: StarCraft 64
+    // Conservative Rice candidates based on community compatibility reports.
+    // These are provisional until verified on real GameCube hardware.
+    bool rice = id == 0x444f || // DO: Donkey Kong 64
+                id == 0x5750 || // WP: Wipeout 64
+                id == 0x534c || // SL: Spider-Man
+                id == 0x504e || // PN: Pokemon Puzzle League
+                id == 0x524f;   // RO: Road Rash 64
+    return rice ? (expansion ? N64_RICE_8 : N64_RICE_4) :
+                  (expansion ? N64_GLN64_8 : N64_GLN64_4);
+}
+
+const char *n64_emulator_path(n64_variant variant) {
+    switch (variant) {
+        case N64_GLN64_4: return "emulators/cube64/cube64-glN64.dol";
+        case N64_GLN64_8: return "emulators/cube64/cube64-glN64-exp.dol";
+        case N64_RICE_4:  return "emulators/cube64/cube64-Rice.dol";
+        case N64_RICE_8:  return "emulators/cube64/cube64-Rice-exp.dol";
+        default: return NULL;
+    }
 }
