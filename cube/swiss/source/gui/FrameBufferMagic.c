@@ -1821,6 +1821,10 @@ uiDrawObj_t* DrawFileBrowserButtonMeta(int x1, int y1, int x2, int y2, const cha
 	if(file->meta && file->meta->displayName) {
 		message = file->meta->displayName;
 	}
+	else if(file->fileType == IS_FILE &&
+	        !strncasecmp(getDevicePath(file->name), "/games/", sizeof("/games/") - 1)) {
+		message = stripLibraryNumber(message);
+	}
 	return DrawFileBrowserButton(x1, y1, x2, y2, message, file, mode);
 }
 

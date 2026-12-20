@@ -187,6 +187,41 @@ bool isGameSystemPath(char *path)
 	return getGameSystemPath(path) != GAME_SYSTEM_PATH_NONE;
 }
 
+// ROM collections commonly prefix filenames with a release/catalog number.
+// Shared between sorting and presentation; never rewrite the actual name or banner title.
+const char *stripLibraryNumber(const char *label)
+{
+	const char *start = label;
+	while (*start == ' ' || *start == '\t')
+		++start;
+	const char *end = start;
+	while (*end >= '0' && *end <= '9')
+		++end;
+	size_t digits = end - start;
+	if (digits < 3 || digits > 5)
+		return label;
+
+	// Recognize 001 Title, 001-Title, 001_Title, 001. Title,
+	// and typical four/five-digit collection indices. Keep ordinary
+	// four-digit titles followed by just a space (e.g. 1942 Remake).
+	const char *tail = end;
+	bool punctuation = false;
+	while (*tail == ' ' || *tail == '\t' || *tail == '-' ||
+	       *tail == '_' || *tail == '.') {
+		if (*tail == '-' || *tail == '_' || *tail == '.')
+			punctuation = true;
+		++tail;
+	}
+	if (tail == end || !*tail || (digits > 3 && *start != '0' && !punctuation))
+		return label;
+
+	// A bare numbered ROM such as 001.zip has no title after its index.
+	const char *extension = strrchr(label, '.');
+	if (extension && tail >= extension)
+		return label;
+	return tail;
+}
+
 // Only the actual top-level console folders get display aliases and icons.
 int getConsoleFolderKind(char *path)
 {

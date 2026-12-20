@@ -32,6 +32,7 @@ typedef enum {
 } game_system_path_t;
 game_system_path_t getGameSystemPath(char *path);
 bool isGameSystemPath(char *path);
+const char *stripLibraryNumber(const char *label);
 typedef enum {
 	CONSOLE_FOLDER_GC,
 	CONSOLE_FOLDER_GB,

@@ -40,41 +40,6 @@ typedef struct {
 	char *ownedTitle;
 } library_sort_entry;
 
-// ROM collections commonly prefix filenames with a release/catalog number.
-// Only use this as a sort key; never rewrite the actual name or banner title.
-static const char *skipLibraryIndex(const char *label)
-{
-	const char *start = label;
-	while (*start == ' ' || *start == '\t')
-		++start;
-	const char *end = start;
-	while (*end >= '0' && *end <= '9')
-		++end;
-	size_t digits = end - start;
-	if (digits < 3 || digits > 5)
-		return label;
-
-	// Recognize 001 Title, 001-Title, 001_Title, 001. Title,
-	// and typical four/five-digit collection indices. Keep ordinary
-	// four-digit titles followed by just a space (e.g. 1942 Remake).
-	const char *tail = end;
-	bool punctuation = false;
-	while (*tail == ' ' || *tail == '\t' || *tail == '-' ||
-	       *tail == '_' || *tail == '.') {
-		if (*tail == '-' || *tail == '_' || *tail == '.')
-			punctuation = true;
-		++tail;
-	}
-	if (tail == end || !*tail || (digits > 3 && *start != '0' && !punctuation))
-		return label;
-
-	// A bare numbered ROM such as 001.zip has no title after its index.
-	const char *extension = strrchr(label, '.');
-	if (extension && tail >= extension)
-		return label;
-	return tail;
-}
-
 static int libraryFileComparator(const void *p1, const void *p2)
 {
 	const library_sort_entry *a = p1, *b = p2;
@@ -121,7 +86,7 @@ static bool sortLibraryEntries(file_handle **entries, int count)
 		}
 		// Banner titles and console folder names already contain the real title.
 		if (file->fileType == IS_FILE && !keys[i].ownedTitle)
-			label = skipLibraryIndex(label);
+			label = stripLibraryNumber(label);
 		keys[i].file = file;
 		keys[i].label = label;
 	}
