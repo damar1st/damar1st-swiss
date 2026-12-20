@@ -22,11 +22,11 @@ jobs:
           path: swiss
           persist-credentials: false
 
-      - name: Checkout Cube64 1.5.0
+      - name: Checkout Cube64 1.4.2
         uses: actions/checkout@v4
         with:
           repository: emukidid/Wii64
-          ref: a96d9758a1d15a72577a5546c66068f627ea21bd
+          ref: 1.4.2
           path: emulator
           persist-credentials: false
 

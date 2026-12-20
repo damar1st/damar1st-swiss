@@ -3,11 +3,11 @@
 ## N64
 Extract the N64-GameCube-SD artifact to the root of the same FAT32 SD card.
 Use uncompressed .z64, .v64 or .n64 ROM files in /games/N64/.
-The patched Cube64 1.5.0 binary is at /emulators/cube64/cube64-glN64.dol.
+The patched Cube64 1.4.2 binary is at /emulators/cube64/cube64-glN64.dol.
 The selected ROM and actual SD adapter are passed by Swiss. Save files and
 configuration are managed by Cube64 under /wii64/. Actual in-game performance
 and return to loader require testing on the target hardware.
-Source: https://github.com/emukidid/Wii64/tree/a96d9758a1d15a72577a5546c66068f627ea21bd
+Source: https://github.com/emukidid/Wii64/tree/1.4.2
 
 ## Atari 2600
 Use a recent GameCube RetroArch build with SD2SP2 support and the Stella 2014
