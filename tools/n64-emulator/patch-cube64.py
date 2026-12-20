@@ -37,6 +37,67 @@ extern "C" {
 #endif'''),
 ]
 
+# Keep ZIP support in the GameCube auto-launch path. The file remains on SD
+# while Cube64's ROM cache may need to stream blocks from it.
+EDITS["menu/LoadRomFrame.cpp"] += [
+    ('''#ifdef HW_DOL
+// Run only after all menu frames and the video callback are initialized.''', '''#ifdef HW_DOL
+#include "SwissZip.h"
+static const char swissZipCache[] = "sd:/wii64/.damar1st-rom-cache.tmp";
+static bool swissZipActive;
+
+void RemoveSwissZipCache()
+{
+	if (swissZipActive) {
+		remove(swissZipCache);
+		swissZipActive = false;
+	}
+}
+
+static void SwissZipProgress(float progress)
+{
+	LoadingBar_showBar(progress, "Extracting N64 ZIP to SD");
+}
+
+// Run only after all menu frames and the video callback are initialized.'''),
+    ('''	fileBrowser_file *rom = (fileBrowser_file*)calloc(1, sizeof(*rom));
+	if (!rom) return;''', '''	const char *extension = strrchr(path, '.');
+	if (extension && !strcasecmp(extension, ".zip")) {
+		mkdir("sd:/wii64", 0777);
+		const char *error = SwissZip::unpack(path, swissZipCache, SwissZipProgress);
+		if (error) {
+			menu::MessageBox::getInstance().setMessage(error);
+			return;
+		}
+		swissZipActive = true;
+		path = swissZipCache;
+		if (stat(path, &st) || !S_ISREG(st.st_mode)) {
+			RemoveSwissZipCache();
+			menu::MessageBox::getInstance().setMessage("Cannot read N64 ZIP cache");
+			return;
+		}
+	}
+	fileBrowser_file *rom = (fileBrowser_file*)calloc(1, sizeof(*rom));
+	if (!rom) {
+		RemoveSwissZipCache();
+		return;
+	}'''),
+    ('''	if (loadROM(rom)) {
+		menu::MessageBox::getInstance().setMessage("Swiss autoboot failed");''', '''	if (loadROM(rom)) {
+		if (swissZipActive) {
+			fileBrowser_libfat_deinit(&topLevel_libfat_Default);
+			RemoveSwissZipCache();
+		}
+		menu::MessageBox::getInstance().setMessage("Swiss autoboot failed");'''),
+]
+EDITS["libgui/Gui.cpp"] += [
+    ('#include <fat.h>', '#include <fat.h>\nextern void RemoveSwissZipCache();'),
+    ('''				fileBrowser_libfat_deinit(&topLevel_libfat_Default);
+				fatUnmount("sd:");''', '''				fileBrowser_libfat_deinit(&topLevel_libfat_Default);
+				RemoveSwissZipCache();
+				fatUnmount("sd:");'''),
+]
+
 for filename, replacements in EDITS.items():
     path = Path(filename)
     data = path.read_bytes()
@@ -49,3 +110,6 @@ for filename, replacements in EDITS.items():
     if crlf:
         text = text.replace("\n", "\r\n")
     path.write_bytes(text.encode("utf-8"))
+
+# Copy the standalone streaming ZIP reader into the upstream build tree.
+Path("menu/SwissZip.h").write_bytes(Path(__file__).with_name("SwissZip.h").read_bytes())

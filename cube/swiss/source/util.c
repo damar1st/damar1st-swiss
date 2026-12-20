@@ -64,7 +64,8 @@ bool isNintendoROM(char *filename) {
 
 bool isN64ROM(char *filename) {
 	return getGameSystemPath(filename) == GAME_SYSTEM_PATH_N64 &&
-	       (endsWith(filename, ".z64") || endsWith(filename, ".n64") || endsWith(filename, ".v64"));
+	       (endsWith(filename, ".z64") || endsWith(filename, ".n64") ||
+	        endsWith(filename, ".v64") || endsWith(filename, ".zip"));
 }
 
 bool canLoadFileType(char *filename, char **extraExtensions) {

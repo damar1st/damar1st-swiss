@@ -2,7 +2,13 @@
 
 ## N64
 Extract the N64-GameCube-SD artifact to the root of the same FAT32 SD card.
-Use uncompressed .z64, .v64 or .n64 ROM files in /games/N64/.
+Use .z64, .v64, .n64 or .zip ROM files in /games/N64/. ZIP launch from Swiss
+supports exactly one N64 ROM per archive (stored or deflated, up to 64 MiB
+uncompressed; no encrypted, split or ZIP64 archives). Other files in the ZIP
+are ignored. Cube64 extracts to /wii64/.damar1st-rom-cache.tmp on the same SD
+card, so allow free space equal to the uncompressed ROM. This reserved cache
+file is removed on normal Quit and may be overwritten on the next ZIP launch
+if power is interrupted. Original ROMs, ZIPs and saves are not modified.
 The patched Cube64 1.4.2 binary is at /emulators/cube64/cube64-glN64.dol.
 The selected ROM and actual SD adapter are passed by Swiss. Save files and
 configuration are managed by Cube64 under /wii64/. Actual in-game performance
