@@ -1676,6 +1676,51 @@ static void boot_nintendo_rom(void)
 	device->closeFile(&emulator);
 }
 
+// RetroArch GameCube accepts a single full ROM path, including spaces.
+static void boot_atari_rom(void)
+{
+	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
+	if(device != &__device_sd_a && device != &__device_sd_b && device != &__device_sd_c) {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Atari ROMs require an SD card adapter."));
+		sleep(3);
+		DrawDispose(msgBox);
+		return;
+	}
+
+	static const char *emulatorPaths[] = {
+		"emulators/retroarch/stella2014_libretro_ngc.dol",
+		"retroarch/cores/stella2014_libretro_ngc.dol",
+		"retroarch/stella2014_libretro_ngc.dol"
+	};
+	file_handle emulator = {0};
+	bool found = false;
+	for(size_t i = 0; i < sizeof(emulatorPaths) / sizeof(emulatorPaths[0]); i++) {
+		memset(&emulator, 0, sizeof(emulator));
+		emulator.device = device;
+		concat_path(emulator.name, device->initial->name, emulatorPaths[i]);
+		if(device->statFile(&emulator) == 0 && emulator.fileType == IS_FILE && emulator.size) {
+			found = true;
+			break;
+		}
+		device->closeFile(&emulator);
+	}
+	if(!found) {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Stella 2014 not found.\n/emulators/retroarch/stella2014_libretro_ngc.dol"));
+		sleep(4);
+		DrawDispose(msgBox);
+		return;
+	}
+	char *romPath = getExternalPath(curFile.name);
+	if(romPath) {
+		char *argv[] = { emulator.name, romPath };
+		print_debug("Launching Stella ROM: %s\n", romPath);
+		// Pass the selected ROM, ignoring any stale per-DOL .cli / .dcp.
+		boot_dol_with_options(&emulator, 2, argv, false);
+	}
+	device->closeFile(&emulator);
+	free(romPath);
+}
+
 static void boot_n64_rom(void)
 {
 	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
@@ -2541,6 +2586,10 @@ void load_file()
 		
 	//if it's a DOL, boot it
 	if(strlen(fileName)>4) {
+		if(isAtariROM(fileName)) {
+			boot_atari_rom();
+			return;
+		}
 		if(isN64ROM(fileName)) {
 			boot_n64_rom();
 			return;

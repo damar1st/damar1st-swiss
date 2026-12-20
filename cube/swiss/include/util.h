@@ -15,6 +15,7 @@ int getGameBoyLibraryKind(char *path);
 bool isSegaROM(char *filename);
 bool isNintendoROM(char *filename);
 bool isN64ROM(char *filename);
+bool isAtariROM(char *filename);
 bool canLoadFileType(char *filename, char **extraExtensions);
 bool checkExtension(char *filename, char **extraExtensions);
 char *getRelativeName(char *path);
@@ -30,7 +31,8 @@ typedef enum {
 	GAME_SYSTEM_PATH_GG,
 	GAME_SYSTEM_PATH_NES,
 	GAME_SYSTEM_PATH_SNES,
-	GAME_SYSTEM_PATH_N64
+	GAME_SYSTEM_PATH_N64,
+	GAME_SYSTEM_PATH_A2600
 } game_system_path_t;
 game_system_path_t getGameSystemPath(char *path);
 bool isGameSystemPath(char *path);
@@ -46,6 +48,7 @@ typedef enum {
 	CONSOLE_FOLDER_NES,
 	CONSOLE_FOLDER_SNES,
 	CONSOLE_FOLDER_N64,
+	CONSOLE_FOLDER_A2600,
 	CONSOLE_FOLDER_COUNT
 } console_folder_icon_t;
 int getConsoleFolderKind(char *path);

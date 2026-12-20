@@ -86,10 +86,13 @@ GXTexObj consoleFolderTexObj[CONSOLE_FOLDER_COUNT];
 // Keep the original static texture footprint; allocate the new icon at runtime.
 static u16 consoleFolderIconPixels[CONSOLE_FOLDER_N64][96 * 32] __attribute__((aligned(32)));
 static u16 *n64IconPixels;
+static u16 *atariIconPixels;
 
 static u16 *consoleIconBuffer(int kind)
 {
-	return kind == CONSOLE_FOLDER_N64 ? n64IconPixels : consoleFolderIconPixels[kind];
+	if (kind == CONSOLE_FOLDER_N64) return n64IconPixels;
+	if (kind == CONSOLE_FOLDER_A2600) return atariIconPixels;
+	return consoleFolderIconPixels[kind];
 }
 GXTexObj fpkgimgTexObj;
 GXTexObj gcmimgTexObj;
@@ -444,6 +447,7 @@ static void initConsoleFolderIcons(void)
 
 	memset(consoleFolderIconPixels, 0, sizeof(consoleFolderIconPixels));
 	if (!n64IconPixels) n64IconPixels = memalign(32, sizeof(consoleFolderIconPixels[0]));
+	if (!atariIconPixels) atariIconPixels = memalign(32, sizeof(consoleFolderIconPixels[0]));
 	for (int k = 0; k < CONSOLE_FOLDER_COUNT; ++k) {
 		u16 *pixels = consoleIconBuffer(k);
 		if (!pixels) {
@@ -569,6 +573,20 @@ static void initConsoleFolderIcons(void)
 				consoleIconOval(k, 30 + i*12, 23, 2, 2, dark);
 			}
 			consoleIconRect(k, 47, 17, 3, 2, red);
+			break;
+		case CONSOLE_FOLDER_A2600:
+			// Wood-tone cartridge console with dark ribbed top and silver switches.
+			consoleIconRect(k, 18, 5, 60, 23, outline);
+			consoleIconRect(k, 19, 6, 58, 15, graphite);
+			for (int i = 0; i < 7; ++i)
+				consoleIconRect(k, 21, 7 + i*2, 54, 1, dark);
+			consoleIconRect(k, 38, 8, 20, 7, dark);
+			consoleIconRect(k, 40, 9, 16, 2, metal);
+			for (int i = 0; i < 4; ++i)
+				consoleIconRect(k, 23 + i*15, 17, 3, 3, light);
+			consoleIconRect(k, 19, 21, 58, 6, CONSOLE_RGB(155,91,49));
+			consoleIconRect(k, 20, 22, 56, 1, CONSOLE_RGB(203,138,78));
+			consoleIconRect(k, 20, 26, 56, 1, CONSOLE_RGB(105,60,37));
 			break;
 		}
 		DCFlushRange(pixels, sizeof(consoleFolderIconPixels[0]));

@@ -348,6 +348,10 @@ void populate_meta(file_handle *f) {
 				f->meta->fileTypeTexObj = &fpkgimgTexObj;
 			else if(endsWith(f->name,".mp3"))
 				f->meta->fileTypeTexObj = &mp3imgTexObj;
+			else if(isAtariROM(f->name)) {
+				f->meta->fileTypeTexObj = &consoleFolderTexObj[CONSOLE_FOLDER_A2600];
+				strcpy(f->meta->osType, "A2600");
+			}
 			else if(isN64ROM(f->name)) {
 				f->meta->fileTypeTexObj = &consoleFolderTexObj[CONSOLE_FOLDER_N64];
 				strcpy(f->meta->osType, "N64");

@@ -68,8 +68,14 @@ bool isN64ROM(char *filename) {
 	        endsWith(filename, ".v64") || endsWith(filename, ".zip"));
 }
 
+// Atari .bin and .zip files are ROMs only in the Atari library.
+bool isAtariROM(char *filename) {
+	return getGameSystemPath(filename) == GAME_SYSTEM_PATH_A2600 &&
+	       (endsWith(filename, ".a26") || endsWith(filename, ".bin") || endsWith(filename, ".zip"));
+}
+
 bool canLoadFileType(char *filename, char **extraExtensions) {
-	if(isGameBoyROM(filename) || isSegaROM(filename) || isNintendoROM(filename) || isN64ROM(filename))
+	if(isGameBoyROM(filename) || isSegaROM(filename) || isNintendoROM(filename) || isN64ROM(filename) || isAtariROM(filename))
 		return true;
 	char **ext;
 	if(extraExtensions) {
@@ -163,7 +169,9 @@ static const game_system_path_info *findGameSystemPath(char *path)
 		{"nintendo nes", GAME_SYSTEM_PATH_NES, -1},
 		{"snes", GAME_SYSTEM_PATH_SNES, -1}, {"super nintendo", GAME_SYSTEM_PATH_SNES, -1},
 		{"super famicom", GAME_SYSTEM_PATH_SNES, -1},
-		{"n64", GAME_SYSTEM_PATH_N64, -1}, {"nintendo 64", GAME_SYSTEM_PATH_N64, -1}
+		{"n64", GAME_SYSTEM_PATH_N64, -1}, {"nintendo 64", GAME_SYSTEM_PATH_N64, -1},
+		{"a2600", GAME_SYSTEM_PATH_A2600, -1}, {"atari2600", GAME_SYSTEM_PATH_A2600, -1},
+		{"atari 2600", GAME_SYSTEM_PATH_A2600, -1}
 	};
 	path = getDevicePath(path);
 	if (strncasecmp(path, "/games/", sizeof("/games/") - 1))
@@ -248,6 +256,7 @@ int getConsoleFolderKind(char *path)
 		case GAME_SYSTEM_PATH_NES: return CONSOLE_FOLDER_NES;
 		case GAME_SYSTEM_PATH_SNES: return CONSOLE_FOLDER_SNES;
 		case GAME_SYSTEM_PATH_N64: return CONSOLE_FOLDER_N64;
+		case GAME_SYSTEM_PATH_A2600: return CONSOLE_FOLDER_A2600;
 		default: return -1;
 	}
 }
@@ -257,7 +266,7 @@ const char *getConsoleFolderName(char *path)
 	static const char *names[CONSOLE_FOLDER_COUNT] = {
 		"Nintendo GameCube", "Game Boy", "Game Boy Color", "Game Boy Advance",
 		"Sega Mega Drive", "Sega Master System", "Sega Game Gear",
-		"Nintendo NES", "Super Nintendo", "Nintendo 64"
+		"Nintendo NES", "Super Nintendo", "Nintendo 64", "Atari 2600"
 	};
 	int kind = getConsoleFolderKind(path);
 	return kind >= 0 ? names[kind] : NULL;
