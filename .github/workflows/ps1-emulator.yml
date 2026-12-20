@@ -1,0 +1,66 @@
+name: PS1 emulator (GameCube)
+
+on:
+  push:
+    branches: [retro-neon-v1.3]
+    paths:
+      - '.github/workflows/ps1-emulator.yml'
+      - 'tools/ps1-emulator/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ghcr.io/extremscorner/libogc2:latest
+    env:
+      CFLAGS: -O3 -fipa-pta -flto -DNDEBUG
+      CXXFLAGS: -O3 -fipa-pta -flto -DNDEBUG
+    steps:
+      - name: Checkout Swiss
+        uses: actions/checkout@v4
+        with:
+          path: swiss
+          persist-credentials: false
+
+      - name: Checkout upstream CubeSX with loader return fix
+        uses: actions/checkout@v4
+        with:
+          repository: emukidid/pcsxgc
+          ref: a30b271718541dce8a8fe161b56b90553f66ab7d
+          path: emulator
+          persist-credentials: false
+
+      - name: Build GameCube DOLs
+        working-directory: emulator
+        run: |
+          export PATH="$PATH:/opt/devkitpro/devkitPPC/bin"
+          cmake -B build_cube_unai -DCMAKE_BUILD_TYPE=None -DWIISX_TARGET=NintendoGameCube -DGPU_PLUGIN=Unai
+          cmake --build build_cube_unai --parallel 3
+          cmake -B build_cube_peops -DCMAKE_BUILD_TYPE=None -DWIISX_TARGET=NintendoGameCube -DGPU_PLUGIN=Peops
+          cmake --build build_cube_peops --parallel 3
+
+      - name: Prepare SD files
+        run: |
+          mkdir -p dist/emulators/cubesx
+          cp emulator/build_cube_unai/CubeSX.dol dist/emulators/cubesx/CubeSX-Unai.dol
+          cp emulator/build_cube_peops/CubeSX.dol dist/emulators/cubesx/CubeSX-Peops.dol
+          cp swiss/tools/ps1-emulator/README.md dist/PS1-README.md
+
+      - name: Upload GameCube DOLs
+        uses: actions/upload-artifact@v4
+        with:
+          name: PS1-GameCube-SD
+          path: dist/
+          if-no-files-found: error
+
+      - name: Archive corresponding upstream source
+        run: tar --exclude=.git --exclude=build_cube_unai --exclude=build_cube_peops -czf pcsxgc-source.tar.gz -C emulator .
+
+      - name: Upload source
+        uses: actions/upload-artifact@v4
+        with:
+          name: PS1-GameCube-source
+          path: pcsxgc-source.tar.gz
