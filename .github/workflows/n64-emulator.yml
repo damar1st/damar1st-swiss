@@ -47,10 +47,17 @@ jobs:
           sed -i 's/ -ldb / /g' Makefile.base
           make -f Makefile.glN64_gc -j3 all
 
+      - name: Build GameCube Expansion Pak DOL
+        working-directory: emulator
+        run: |
+          # Objects share filenames, so remove all 4 MB objects before changing flags.
+          make -f Makefile.glN64_gc_exp clean
+          make -f Makefile.glN64_gc_exp -j3 all
+
       - name: Prepare SD card files
         run: |
           mkdir -p dist/emulators/cube64 dist/games/N64 dist/wii64/saves dist/wii64/roms
-          cp emulator/cube64-glN64.dol dist/emulators/cube64/
+          cp emulator/cube64-glN64.dol emulator/cube64-glN64-exp.dol dist/emulators/cube64/
           cp swiss/tools/n64-emulator/README.md dist/N64-README.md
           touch dist/games/N64/.keep dist/wii64/saves/.keep dist/wii64/roms/.keep
 

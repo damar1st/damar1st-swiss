@@ -9,7 +9,7 @@ are ignored. Cube64 extracts to /wii64/.damar1st-rom-cache.tmp on the same SD
 card, so allow free space equal to the uncompressed ROM. This reserved cache
 file is removed on normal Quit and may be overwritten on the next ZIP launch
 if power is interrupted. Original ROMs, ZIPs and saves are not modified.
-The patched Cube64 1.4.2 binary is at /emulators/cube64/cube64-glN64.dol.
+The package contains two patched Cube64 1.4.2 binaries:\n- /emulators/cube64/cube64-glN64.dol (4 MiB, default)\n- /emulators/cube64/cube64-glN64-exp.dol (8 MiB Expansion Pak)\nSwiss reads the internal cartridge ID, including from ZIP ROMs, and automatically\nselects the 8 MiB build for Donkey Kong 64, Majora's Mask, Perfect Dark and\nStarCraft 64. Other ROMs use the 4 MiB build. Install both DOLs; there is no\nsilent fallback if the selected DOL is missing. Both use the same saves/config.\nThe 8 MiB build has less GameCube memory available for other emulator caches.
 The selected ROM and actual SD adapter are passed by Swiss. Save files and
 configuration are managed by Cube64 under /wii64/. Actual in-game performance
 and return to loader require testing on the target hardware.

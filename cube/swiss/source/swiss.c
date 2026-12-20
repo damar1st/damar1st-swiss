@@ -57,6 +57,7 @@
 #include "devices/filemeta.h"
 #include "dolparameters.h"
 #include "reservedarea.h"
+#include "n64_expansion.h"
 
 DiskHeader GCMDisk;      //Gamecube Disc Header struct
 TGCHeader tgcFile;
@@ -1688,12 +1689,29 @@ static void boot_n64_rom(void)
 		error = "Cube64 requires an SD card adapter.";
 		goto done;
 	}
-	emulator.device = device;
-	concat_path(emulator.name, device->initial->name, "emulators/cube64/cube64-glN64.dol");
-	if (device->statFile(&emulator) != 0 || emulator.fileType != IS_FILE || !emulator.size) {
-		error = "Cube64 not found.\n/emulators/cube64/cube64-glN64.dol";
+	// Open a separate handle so the browser cursor and metadata stay untouched.
+	file_handle rom = {0};
+	rom.device = device;
+	strcpy(rom.name, curFile.name);
+	FILE *stream = openFileStream(&rom);
+	const char *extension = strrchr(rom.name, '.');
+	int memory = n64_memory_size(stream, extension && !strcasecmp(extension, ".zip"));
+	if (stream) fclose(stream);
+	else device->closeFile(&rom);
+	if (!memory) {
+		error = "Cannot read N64 ROM header.\nZIP must contain one supported N64 ROM.";
 		goto done;
 	}
+	const char *emulatorPath = memory == 8 ? "emulators/cube64/cube64-glN64-exp.dol" :
+	                                      "emulators/cube64/cube64-glN64.dol";
+	emulator.device = device;
+	concat_path(emulator.name, device->initial->name, emulatorPath);
+	if (device->statFile(&emulator) != 0 || emulator.fileType != IS_FILE || !emulator.size) {
+		error = memory == 8 ? "Cube64 Expansion Pak not found.\n/emulators/cube64/cube64-glN64-exp.dol" :
+		                      "Cube64 not found.\n/emulators/cube64/cube64-glN64.dol";
+		goto done;
+	}
+	print_debug("Cube64 ROM memory: %d MB\n", memory);
 	const char *path = getDevicePath(curFile.name);
 	if (strlen(path) + 3 >= 192) {
 		error = "N64 ROM path is too long.";
