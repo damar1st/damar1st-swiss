@@ -25,6 +25,9 @@ exist. Keep /wii64/RiceVideoLinux.ini from the package (back up customized
 settings before replacing). All builds share the same native saves and config;
 save-state compatibility between variants is not guaranteed.
 The 8 MiB build has less GameCube memory available for other emulator caches.
+Swiss-launched ROMs start with CPU Clock Divider 3 after loading settings.cfg;
+other saved settings are unchanged. The menu can still change the divider
+for the current session, and direct DOL launches respect saved settings.
 The selected ROM and actual SD adapter are passed by Swiss. Save files and
 configuration are managed by Cube64 under /wii64/. Actual in-game performance
 and return to loader require testing on the target hardware.

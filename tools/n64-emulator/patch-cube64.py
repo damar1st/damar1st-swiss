@@ -98,6 +98,18 @@ EDITS["libgui/Gui.cpp"] += [
 				fatUnmount("sd:");'''),
 ]
 
+# A saved settings.cfg may override the upstream GameCube default of 3.
+# Swiss launches use a consistent baseline in all four variants; direct DOL
+# launches still respect the saved setting, and the menu remains adjustable.
+EDITS["main/main_gc-menu2.cpp"] += [
+    ('''\tMenuContext *menu = new MenuContext(vmode);''', '''#ifdef HW_DOL
+\tif (argc > 1 && argv[1] && !strncmp(argv[1], "sd:/", 4)) {
+\t\tcount_per_op = COUNT_PER_OP_3;
+\t}
+#endif
+\tMenuContext *menu = new MenuContext(vmode);'''),
+]
+
 for filename, replacements in EDITS.items():
     path = Path(filename)
     data = path.read_bytes()
