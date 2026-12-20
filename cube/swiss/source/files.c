@@ -45,12 +45,10 @@ static int libraryFileComparator(const void *p1, const void *p2)
 	const library_sort_entry *a = p1, *b = p2;
 	if (a->file->fileType != b->file->fileType)
 		return b->file->fileType - a->file->fileType;
-	// The native console is first; parent entries still precede folders.
 	if (a->file->fileType == IS_DIR) {
-		bool aGC = getConsoleFolderKind(a->file->name) == CONSOLE_FOLDER_GC;
-		bool bGC = getConsoleFolderKind(b->file->name) == CONSOLE_FOLDER_GC;
-		if (aGC != bGC)
-			return aGC ? -1 : 1;
+		bool aGC = !strcasecmp(a->label, "Nintendo GameCube");
+		bool bGC = !strcasecmp(b->label, "Nintendo GameCube");
+		if (aGC != bGC) return aGC ? -1 : 1;
 	}
 	const char *left = a->label, *right = b->label;
 	while (*left == ' ' || *left == '\t') ++left;
@@ -128,14 +126,6 @@ int sortFiles(file_handle* dir, int numFiles, file_handle*** sortedDir)
 					}
 					else if(system == GAME_SYSTEM_PATH_NES || system == GAME_SYSTEM_PATH_SNES) {
 						if(!isNintendoROM(dir[j].name))
-							continue;
-					}
-					else if(system == GAME_SYSTEM_PATH_N64) {
-						if(!isN64ROM(dir[j].name))
-							continue;
-					}
-					else if(system == GAME_SYSTEM_PATH_A2600) {
-						if(!isAtariROM(dir[j].name))
 							continue;
 					}
 					else if(system == GAME_SYSTEM_PATH_GC) {

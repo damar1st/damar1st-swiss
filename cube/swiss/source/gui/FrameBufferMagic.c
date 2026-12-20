@@ -539,26 +539,6 @@ static void initConsoleFolderIcons(void)
 			consoleIconRect(k, 37, 24, 8, 3, dark);
 			consoleIconRect(k, 51, 24, 8, 3, dark);
 			break;
-		case CONSOLE_FOLDER_N64:
-			consoleIconOval(k, 48, 16, 33, 14, outline);
-			consoleIconOval(k, 48, 16, 32, 13, graphite);
-			consoleIconRect(k, 30, 7, 36, 7, dark);
-			consoleIconRect(k, 33, 8, 30, 2, metal);
-			consoleIconRect(k, 21, 21, 54, 6, dark);
-			for (int i = 0; i < 4; ++i)
-				consoleIconOval(k, 28 + i * 13, 24, 4, 3, metal);
-			consoleIconRect(k, 23, 12, 4, 3, red);
-			break;
-		case CONSOLE_FOLDER_A2600:
-			consoleIconRect(k, 16, 6, 64, 22, outline);
-			consoleIconRect(k, 17, 7, 62, 20, dark);
-			consoleIconRect(k, 17, 19, 62, 8, CONSOLE_RGB(156,91,47));
-			consoleIconRect(k, 34, 9, 28, 6, graphite);
-			consoleIconRect(k, 38, 10, 20, 2, metal);
-			for (int i = 0; i < 6; ++i)
-				consoleIconRect(k, 21 + i * 10, 16, 3, 5, metal);
-			consoleIconRect(k, 19, 25, 58, 1, CONSOLE_RGB(219,146,80));
-			break;
 		}
 		DCFlushRange(consoleFolderIconPixels[k], sizeof(consoleFolderIconPixels[k]));
 		GX_InitTexObj(&consoleFolderTexObj[k], consoleFolderIconPixels[k], 96, 32, GX_TF_RGB5A3, GX_CLAMP, GX_CLAMP, GX_FALSE);
