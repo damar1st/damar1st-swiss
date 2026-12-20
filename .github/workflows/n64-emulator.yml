@@ -1,0 +1,73 @@
+name: Cube64 emulator (GameCube)
+
+on:
+  push:
+    branches: [retro-neon-v1.3]
+    paths:
+      - '.github/workflows/n64-emulator.yml'
+      - 'tools/n64-emulator/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ghcr.io/extremscorner/libogc2:latest
+    steps:
+      - name: Checkout Swiss launch patch
+        uses: actions/checkout@v4
+        with:
+          path: swiss
+          persist-credentials: false
+
+      - name: Checkout Cube64 1.5.0
+        uses: actions/checkout@v4
+        with:
+          repository: emukidid/Wii64
+          ref: a96d9758a1d15a72577a5546c66068f627ea21bd
+          path: emulator
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y python3
+          if [ ! -f "$DEVKITPRO/portlibs/ppc/lib/libdb.a" ]; then
+            dkp-pacman -S --noconfirm --needed ppc-db
+          fi
+
+      - name: Enable Swiss ROM launch on GameCube
+        working-directory: emulator
+        run: python3 ../swiss/tools/n64-emulator/patch-cube64.py
+
+      - name: Build GameCube DOL
+        working-directory: emulator
+        run: make -f Makefile.glN64_gc -j3 all
+
+      - name: Prepare SD card files
+        run: |
+          mkdir -p dist/emulators/cube64 dist/games/N64 dist/wii64/saves dist/wii64/roms
+          cp emulator/cube64-glN64.dol dist/emulators/cube64/
+          cp swiss/tools/n64-emulator/README.md dist/N64-README.md
+          touch dist/games/N64/.keep dist/wii64/saves/.keep dist/wii64/roms/.keep
+
+      - name: Upload SD card files
+        uses: actions/upload-artifact@v4
+        with:
+          name: N64-GameCube-SD
+          path: dist/
+          include-hidden-files: true
+          if-no-files-found: error
+
+      - name: Archive corresponding source code
+        run: tar --exclude=.git --exclude='*.o' --exclude='*.elf' --exclude='*.dol' --exclude='*.map' -czf cube64-source.tar.gz -C emulator .
+
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: N64-GameCube-source
+          path: |
+            cube64-source.tar.gz
+            swiss/tools/n64-emulator/

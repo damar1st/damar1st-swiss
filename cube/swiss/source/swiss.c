@@ -1675,6 +1675,74 @@ static void boot_nintendo_rom(void)
 	device->closeFile(&emulator);
 }
 
+// Cube64 (patched direct launcher) and RetroArch Stella 2014.
+static void boot_n64_atari_rom(void)
+{
+	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
+	const char *slot = device == &__device_sd_a ? "a" :
+	                   device == &__device_sd_b ? "b" :
+	                   device == &__device_sd_c ? "c" : NULL;
+	bool n64 = isN64ROM(curFile.name);
+	const char *error = NULL;
+	file_handle emulator = {0};
+	char *romPath = NULL;
+	if (!slot) {
+		error = "This emulator requires an SD card adapter.";
+		goto done;
+	}
+	const char *paths[] = {
+		n64 ? "emulators/cube64/cube64-glN64.dol" : "emulators/retroarch/stella2014_libretro_ngc.dol",
+		n64 ? NULL : "retroarch/cores/stella2014_libretro_ngc.dol",
+		n64 ? NULL : "retroarch/stella2014_libretro_ngc.dol",
+		NULL
+	};
+	bool found = false;
+	for (int i = 0; paths[i]; ++i) {
+		memset(&emulator, 0, sizeof(emulator));
+		emulator.device = device;
+		concat_path(emulator.name, device->initial->name, paths[i]);
+		if (device->statFile(&emulator) == 0 && emulator.fileType == IS_FILE && emulator.size) {
+			found = true;
+			break;
+		}
+		device->closeFile(&emulator);
+		memset(&emulator, 0, sizeof(emulator));
+	}
+	if (!found) {
+		error = n64 ? "Cube64 not found.\n/emulators/cube64/cube64-glN64.dol" :
+		              "Stella 2014 not found.\n/emulators/retroarch/stella2014_libretro_ngc.dol";
+		goto done;
+	}
+	if (n64) {
+		const char *path = getDevicePath(curFile.name);
+		if (strlen(path) + 3 >= 192) {
+			error = "N64 ROM path is too long.";
+			goto done;
+		}
+		romPath = malloc(strlen(path) + 4);
+		if (romPath)
+			sprintf(romPath, "sd:%s", path);
+	} else {
+		romPath = getExternalPath(curFile.name);
+	}
+	if (!romPath) {
+		error = "Cannot allocate ROM path.";
+		goto done;
+	}
+	char *argv[] = { emulator.name, romPath, (char *)slot };
+	print_debug("Launching %s ROM: %s\n", n64 ? "N64" : "Atari 2600", romPath);
+	boot_dol_with_options(&emulator, n64 ? 3 : 2, argv, false);
+done:
+	if (emulator.device)
+		device->closeFile(&emulator);
+	free(romPath);
+	if (error) {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, error));
+		sleep(4);
+		DrawDispose(msgBox);
+	}
+}
+
 /* Manage file  - The user will be asked what they want to do with the currently selected file - copy/move/delete*/
 bool manage_file() {
 	bool isFile = curFile.fileType == IS_FILE;
@@ -2481,6 +2549,10 @@ void load_file()
 		
 	//if it's a DOL, boot it
 	if(strlen(fileName)>4) {
+		if(isN64ROM(fileName) || isAtariROM(fileName)) {
+			boot_n64_atari_rom();
+			return;
+		}
 		if(isNintendoROM(fileName)) {
 			boot_nintendo_rom();
 			return;
