@@ -76,6 +76,23 @@ int needsRefresh = 0;
 int current_view_start = 0;
 int current_view_end = 0;
 
+// PS1-specific renderer selection is available on local SD adapters only.
+static bool ps1_renderer_available(file_handle *file)
+{
+	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
+	return file->fileType == IS_FILE && isPS1Disc(file->name) &&
+	       (device == &__device_sd_a || device == &__device_sd_b || device == &__device_sd_c);
+}
+
+static void ps1_renderer_menu(file_handle *file);
+
+static void drawPS1RendererHint(uiDrawObj_t *panel, file_handle *file)
+{
+	if (ps1_renderer_available(file))
+		DrawAddChild(panel, DrawStyledLabel(getVideoMode()->fbWidth-58, 90,
+			"(Y) PS1 Renderer", 0.65f, ALIGN_RIGHT, defaultColor));
+}
+
 /* re-init video for a given game */
 void ogc_video__reset()
 {
@@ -273,7 +290,9 @@ void drawFiles(file_handle** directory, int num_files, uiDrawObj_t *containerPan
 	if(num_files > 0) {
 		// Draw which directory we're in
 		sprintf(txtbuffer, "%s", getDevicePath(&curDir.name[0]));
-		float scale = GetTextScaleToFitInWidthWithMax(txtbuffer, ((getVideoMode()->fbWidth-150)-20), .85);
+		float scale = GetTextScaleToFitInWidthWithMax(txtbuffer, ((getVideoMode()->fbWidth-150)-20) -
+			(ps1_renderer_available(directory[curSelection]) ? 155 : 0), .85);
+		drawPS1RendererHint(containerPanel, directory[curSelection]);
 		DrawAddChild(containerPanel, DrawStyledLabel(150, 90, txtbuffer, scale, ALIGN_LEFT, defaultColor));
 		if(!strcmp(&swissSettings.autoload[0], &curDir.name[0])
 		|| !fnmatch(&swissSettings.autoload[0], &curDir.name[0], FNM_PATHNAME)) {
@@ -329,6 +348,7 @@ uiDrawObj_t* renderFileBrowser(file_handle** directory, int num_files, uiDrawObj
 		DrawUpdateProgressLoading(loadingBox, -1);
 		
 		u32 waitButtons = BUTTON_X|BUTTON_START|BUTTON_B|BUTTON_A|BUTTON_UP|BUTTON_DOWN|BUTTON_LEFT|BUTTON_RIGHT|BUTTON_L|BUTTON_R|BUTTON_Z|BUTTON_CLAP;
+		if (ps1_renderer_available(directory[curSelection])) waitButtons |= BUTTON_Y;
 		while ((padsStickY() > -16 && padsStickY() < 16) && !(padsButtonsHeld() & waitButtons))
 			{ VIDEO_WaitVSync (); }
 		if((padsButtonsHeld() & BUTTON_UP) || padsStickY() >= 16){	curSelection = (--curSelection < 0) ? num_files-1 : curSelection;}
@@ -355,6 +375,11 @@ uiDrawObj_t* renderFileBrowser(file_handle** directory, int num_files, uiDrawObj
 			DrawUpdateProgressLoading(loadingBox, -1);
 		}
 		
+		if ((padsButtonsHeld() & BUTTON_Y) && ps1_renderer_available(directory[curSelection])) {
+			meta_thread_stop();
+			ps1_renderer_menu(directory[curSelection]);
+			break;
+		}
 		if(padsButtonsHeld() & BUTTON_A) {
 			lockFile(directory[curSelection]);
 			//go into a folder or select a file
@@ -481,7 +506,9 @@ void drawFilesCarousel(file_handle** directory, int num_files, uiDrawObj_t *cont
 	if(num_files > 0) {
 		// Draw which directory we're in
 		sprintf(txtbuffer, "%s", getDevicePath(&curDir.name[0]));
-		float scale = GetTextScaleToFitInWidthWithMax(txtbuffer, (getVideoMode()->fbWidth-60), .85);
+		float scale = GetTextScaleToFitInWidthWithMax(txtbuffer, (getVideoMode()->fbWidth-60) -
+			(ps1_renderer_available(directory[curSelection]) ? 155 : 0), .85);
+		drawPS1RendererHint(containerPanel, directory[curSelection]);
 		DrawAddChild(containerPanel, DrawStyledLabel(30, 90, txtbuffer, scale, ALIGN_LEFT, defaultColor));
 		if(!strcmp(&swissSettings.autoload[0], &curDir.name[0])
 		|| !fnmatch(&swissSettings.autoload[0], &curDir.name[0], FNM_PATHNAME)) {
@@ -566,6 +593,7 @@ uiDrawObj_t* renderFileCarousel(file_handle** directory, int num_files, uiDrawOb
 		DrawUpdateProgressLoading(loadingBox, -1);
 		
 		u32 waitButtons = BUTTON_X|BUTTON_START|BUTTON_B|BUTTON_A|BUTTON_UP|BUTTON_DOWN|BUTTON_LEFT|BUTTON_RIGHT|BUTTON_L|BUTTON_R|BUTTON_Z|BUTTON_CLAP;
+		if (ps1_renderer_available(directory[curSelection])) waitButtons |= BUTTON_Y;
 		while ((padsStickX() > -16 && padsStickX() < 16) && !(padsButtonsHeld() & waitButtons))
 			{ VIDEO_WaitVSync (); }
 		if((padsButtonsHeld() & BUTTON_LEFT) || padsStickX() <= -16){	curSelection = (--curSelection < 0) ? num_files-1 : curSelection;}
@@ -592,6 +620,11 @@ uiDrawObj_t* renderFileCarousel(file_handle** directory, int num_files, uiDrawOb
 			DrawUpdateProgressLoading(loadingBox, -1);
 		}
 		
+		if ((padsButtonsHeld() & BUTTON_Y) && ps1_renderer_available(directory[curSelection])) {
+			meta_thread_stop();
+			ps1_renderer_menu(directory[curSelection]);
+			break;
+		}
 		if(padsButtonsHeld() & BUTTON_A) {
 			lockFile(directory[curSelection]);
 			//go into a folder or select a file
@@ -692,6 +725,7 @@ void drawFilesFullwidth(file_handle** directory, int num_files, uiDrawObj_t *con
 	int scrollBarHeight = (7*40);
 	int scrollBarTabHeight = num_files > 0 ? (int)((float)scrollBarHeight/(float)num_files) : 0;
 	if(num_files > 0) {
+		drawPS1RendererHint(containerPanel, directory[curSelection]);
 		if(num_files > 7) {
 			uiDrawObj_t *scrollBar = DrawVertScrollBar(getVideoMode()->fbWidth-25, fileListBase, 16, scrollBarHeight, (float)((float)curSelection/(float)(num_files-1)),scrollBarTabHeight);
 			DrawAddChild(containerPanel, scrollBar);
@@ -734,6 +768,7 @@ uiDrawObj_t* renderFileFullwidth(file_handle** directory, int num_files, uiDrawO
 		DrawUpdateProgressLoading(loadingBox, -1);
 		
 		u32 waitButtons = BUTTON_X|BUTTON_START|BUTTON_B|BUTTON_A|BUTTON_UP|BUTTON_DOWN|BUTTON_LEFT|BUTTON_RIGHT|BUTTON_L|BUTTON_R|BUTTON_Z|BUTTON_CLAP;
+		if (ps1_renderer_available(directory[curSelection])) waitButtons |= BUTTON_Y;
 		while ((padsStickY() > -16 && padsStickY() < 16) && !(padsButtonsHeld() & waitButtons))
 			{ VIDEO_WaitVSync (); }
 		if((padsButtonsHeld() & BUTTON_UP) || padsStickY() >= 16){	curSelection = (--curSelection < 0) ? num_files-1 : curSelection;}
@@ -760,6 +795,11 @@ uiDrawObj_t* renderFileFullwidth(file_handle** directory, int num_files, uiDrawO
 			DrawUpdateProgressLoading(loadingBox, -1);
 		}
 		
+		if ((padsButtonsHeld() & BUTTON_Y) && ps1_renderer_available(directory[curSelection])) {
+			meta_thread_stop();
+			ps1_renderer_menu(directory[curSelection]);
+			break;
+		}
 		if(padsButtonsHeld() & BUTTON_A) {
 			lockFile(directory[curSelection]);
 			//go into a folder or select a file
@@ -1780,27 +1820,31 @@ done:
 	}
 }
 
-// Unai is the upstream performance-oriented default. Maintain tested
-// per-disc exceptions without guessing compatibility from disc region/genre.
-// Optional /emulators/cubesx/renderers.ini lines: /games/PS1/Game.cue=peops
-static bool ps1_select_peops(DEVICEHANDLER_INTERFACE *device, char *game)
+// Auto uses Unai. The last matching valid line in renderers.ini wins.
+// Entries are SD-relative paths: /games/PS1/Game.cue=peops
+typedef enum {
+	PS1_RENDERER_AUTO,
+	PS1_RENDERER_UNAI,
+	PS1_RENDERER_PEOPS
+} PS1Renderer;
+
+#define PS1_RENDERER_CONFIG "emulators/cubesx/renderers.ini"
+#define PS1_RENDERER_CONFIG_MAX 65536
+
+static const char *const ps1RendererValues[] = { "auto", "unai", "peops" };
+static const char *const ps1RendererLabels[] = { "Auto (Unai)", "Unai", "Peops" };
+
+static PS1Renderer ps1_parse_renderer(FILE *stream, const char *path)
 {
-	file_handle config = {0};
-	config.device = device;
-	concat_path(config.name, device->initial->name, "emulators/cubesx/renderers.ini");
-	if (device->statFile(&config) != 0 || !config.size || config.size > 65536) {
-		device->closeFile(&config);
-		return false;
-	}
-	FILE *stream = openFileStream(&config);
-	if (!stream) {
-		device->closeFile(&config);
-		return false;
-	}
-	bool peops = false;
+	PS1Renderer renderer = PS1_RENDERER_AUTO;
 	char line[PATHNAME_MAX + 32];
-	const char *path = getDevicePath(game);
 	while (fgets(line, sizeof(line), stream)) {
+		// Ignore overlong lines, not just their first chunk.
+		if (!strchr(line, '\n') && !feof(stream)) {
+			int ch;
+			while ((ch = fgetc(stream)) != EOF && ch != '\n') {}
+			continue;
+		}
 		char *key = line;
 		while (*key == ' ' || *key == '\t') ++key;
 		if (*key == '#' || *key == ';') continue;
@@ -1814,12 +1858,111 @@ static bool ps1_select_peops(DEVICEHANDLER_INTERFACE *device, char *game)
 		while (end > eq && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r' || end[-1] == '\n'))
 			*--end = '\0';
 		if (!strcasecmp(key, path)) {
-			if (!strcasecmp(eq, "peops")) peops = true;
-			else if (!strcasecmp(eq, "unai")) peops = false;
+			for (int i = PS1_RENDERER_AUTO; i <= PS1_RENDERER_PEOPS; ++i)
+				if (!strcasecmp(eq, ps1RendererValues[i])) renderer = (PS1Renderer)i;
 		}
 	}
-	fclose(stream);
-	return peops;
+	return renderer;
+}
+
+static bool ps1_read_renderer(DEVICEHANDLER_INTERFACE *device, char *game, PS1Renderer *renderer)
+{
+	file_handle config = {0};
+	*renderer = PS1_RENDERER_AUTO;
+	config.device = device;
+	concat_path(config.name, device->initial->name, PS1_RENDERER_CONFIG);
+	int result = device->statFile(&config);
+	if (result == FR_NO_FILE || result == FR_NO_PATH) return true;
+	if (result != FR_OK || config.fileType != IS_FILE || config.size > PS1_RENDERER_CONFIG_MAX)
+		return false;
+	if (!config.size) return true;
+	FILE *stream = openFileStream(&config);
+	if (!stream) {
+		device->closeFile(&config);
+		return false;
+	}
+	*renderer = ps1_parse_renderer(stream, getDevicePath(game));
+	bool ok = !ferror(stream);
+	if (fclose(stream)) ok = false;
+	return ok;
+}
+
+// FAT writeFile creates/truncates on open. Use the existing FatFs append
+// API so a change never erases earlier exceptions or user-entered comments.
+static bool ps1_save_renderer(DEVICEHANDLER_INTERFACE *device, char *game, PS1Renderer renderer)
+{
+	char configPath[PATHNAME_MAX];
+	char line[PATHNAME_MAX + 32];
+	const char *path = getDevicePath(game);
+	if (strpbrk(path, "\r\n")) return false;
+	int len = snprintf(line, sizeof(line), "\n%s=%s\n", path, ps1RendererValues[renderer]);
+	if (len < 0 || len >= (int)sizeof(line)) return false;
+	concat_path(configPath, device->initial->name, PS1_RENDERER_CONFIG);
+	FFFIL *fp = malloc(sizeof(*fp));
+	if (!fp) return false;
+	bool ok = false;
+	if (f_open(fp, configPath, FA_OPEN_APPEND | FA_WRITE) == FR_OK) {
+		UINT written = 0;
+		if (f_size(fp) <= PS1_RENDERER_CONFIG_MAX - (unsigned int)len)
+			ok = f_write(fp, line, len, &written) == FR_OK && written == (UINT)len;
+		if (f_close(fp) != FR_OK) ok = false;
+	}
+	free(fp);
+	PS1Renderer saved;
+	return ok && ps1_read_renderer(device, game, &saved) && saved == renderer;
+}
+
+static void ps1_renderer_menu(file_handle *file)
+{
+	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
+	PS1Renderer current;
+	bool readable = ps1_read_renderer(device, file->name, &current);
+	const u32 buttons = BUTTON_Y | BUTTON_UP | BUTTON_DOWN | BUTTON_A | BUTTON_B;
+	while (padsButtonsHeld() & buttons) VIDEO_WaitVSync();
+	if (!readable) {
+		uiDrawObj_t *error = DrawPublish(DrawMessageBox(D_WARN,
+			"Cannot read renderers.ini.\nPress A to return."));
+		wait_press_A();
+		while (padsButtonsHeld() & buttons) VIDEO_WaitVSync();
+		DrawDispose(error);
+		return;
+	}
+	int selected = current;
+	uiDrawObj_t *panel = NULL;
+	int center = getVideoMode()->fbWidth / 2;
+	while (1) {
+		uiDrawObj_t *box = DrawEmptyBox(center-185, 140, center+185, 340);
+		DrawAddChild(box, DrawStyledLabel(center, 158, "PS1 Renderer", 1.0f, ALIGN_CENTER, defaultColor));
+		const char *name = getRelativeName(file->name);
+		DrawAddChild(box, DrawStyledLabel(center, 180, name,
+			GetTextScaleToFitInWidthWithMax(name, 340, 0.75f), ALIGN_CENTER, defaultColor));
+		for (int i = PS1_RENDERER_AUTO; i <= PS1_RENDERER_PEOPS; ++i) {
+			char label[48];
+			snprintf(label, sizeof(label), "%s%s", ps1RendererLabels[i], i == current ? " (Saved)" : "");
+			DrawAddChild(box, DrawSelectableButton(center-145, 196+i*33, center+145, 224+i*33,
+				label, i == selected ? B_SELECTED : B_NOSELECT));
+		}
+		DrawAddChild(box, DrawStyledLabel(center, 325, "A Save   B Cancel", 0.75f, ALIGN_CENTER, defaultColor));
+		panel = DrawRepublish(panel, box);
+		while (!(padsButtonsHeld() & buttons)) VIDEO_WaitVSync();
+		u32 pressed = padsButtonsHeld();
+		while (padsButtonsHeld() & buttons) VIDEO_WaitVSync();
+		if (pressed & BUTTON_B) break;
+		if (pressed & BUTTON_A) {
+			DrawDispose(panel);
+			if (selected == current) return;
+			bool saved = ps1_save_renderer(device, file->name, (PS1Renderer)selected);
+			uiDrawObj_t *result = DrawPublish(DrawMessageBox(saved ? D_INFO : D_WARN,
+				saved ? "PS1 renderer saved.\nPress A to return." : "Cannot save PS1 renderer.\nCheck SD card and emulator folder.\nPress A to return."));
+			wait_press_A();
+			while (padsButtonsHeld() & buttons) VIDEO_WaitVSync();
+			DrawDispose(result);
+			return;
+		}
+		if (pressed & BUTTON_UP) selected = (selected + 2) % 3;
+		else if (pressed & BUTTON_DOWN) selected = (selected + 1) % 3;
+	}
+	DrawDispose(panel);
 }
 
 static void boot_ps1_disc(void)
@@ -1839,7 +1982,9 @@ static void boot_ps1_disc(void)
 		error = "PS1 disc path is too long.";
 		goto done;
 	}
-	bool peops = ps1_select_peops(device, curFile.name);
+	PS1Renderer renderer;
+	if (!ps1_read_renderer(device, curFile.name, &renderer)) renderer = PS1_RENDERER_AUTO;
+	bool peops = renderer == PS1_RENDERER_PEOPS;
 	for (int attempt = 0; attempt < 2; ++attempt, peops = !peops) {
 		const char *path = peops ? "emulators/cubesx/CubeSX-Peops.dol" :
 		                            "emulators/cubesx/CubeSX-Unai.dol";
