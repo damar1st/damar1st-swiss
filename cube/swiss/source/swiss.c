@@ -1762,6 +1762,62 @@ static void boot_atari_rom(void)
 	free(romPath);
 }
 
+// Recent RetroArch GameCube builds take the content directory and filename
+// as separate arguments. The DOL loader supplies the external argv[0].
+static void boot_retroarch_console_rom(void)
+{
+	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
+	if (device != &__device_sd_a && device != &__device_sd_b && device != &__device_sd_c) {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "These ROMs require an SD card adapter."));
+		sleep(3);
+		DrawDispose(msgBox);
+		return;
+	}
+	bool neoGeo = isNeoGeoROM(curFile.name);
+	const char *core = neoGeo ? "fbalpha2012_neogeo_libretro_ngc.dol" :
+	                            "mednafen_pce_fast_libretro_ngc.dol";
+	static const char *dirs[] = { "emulators/retroarch", "retroarch/cores", "retroarch" };
+	file_handle emulator = {0};
+	bool found = false;
+	for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]); ++i) {
+		memset(&emulator, 0, sizeof(emulator));
+		emulator.device = device;
+		char corePath[128];
+		snprintf(corePath, sizeof(corePath), "%s/%s", dirs[i], core);
+		concat_path(emulator.name, device->initial->name, corePath);
+		if (device->statFile(&emulator) == 0 && emulator.fileType == IS_FILE && emulator.size) {
+			found = true;
+			break;
+		}
+		device->closeFile(&emulator);
+	}
+	if (!found) {
+		char missing[128];
+		snprintf(missing, sizeof(missing), "%s core not found.\n/emulators/retroarch/\n%s",
+			neoGeo ? "Neo Geo" : "PC Engine", core);
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, missing));
+		sleep(4);
+		DrawDispose(msgBox);
+		return;
+	}
+
+	char *romPath = getExternalPath(curFile.name);
+	char *name = romPath ? strrchr(romPath, '/') : NULL;
+	if (name && name[1]) {
+		*name++ = '\0';
+		char *argv[] = { emulator.name, romPath, name };
+		print_debug("Launching RetroArch ROM: %s/%s\n", romPath, name);
+		// In particular, keep Neo Geo's original ZIP basename (the arcade ID).
+		boot_dol_with_options(&emulator, 3, argv, false);
+	} else {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Invalid ROM path."));
+		sleep(3);
+		DrawDispose(msgBox);
+	}
+	device->closeFile(&emulator);
+	free(romPath);
+}
+
 static n64_variant n64_read_variant(DEVICEHANDLER_INTERFACE *device, char *game)
 {
 	// Open a separate handle so the browser cursor and metadata stay untouched.
@@ -2843,6 +2899,10 @@ void load_file()
 		
 	//if it's a DOL, boot it
 	if(strlen(fileName)>4) {
+		if(isNeoGeoROM(fileName) || isPCEROM(fileName)) {
+			boot_retroarch_console_rom();
+			return;
+		}
 		if(isAtariROM(fileName)) {
 			boot_atari_rom();
 			return;

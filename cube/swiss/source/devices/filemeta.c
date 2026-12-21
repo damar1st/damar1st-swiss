@@ -348,6 +348,16 @@ void populate_meta(file_handle *f) {
 				f->meta->fileTypeTexObj = &fpkgimgTexObj;
 			else if(endsWith(f->name,".mp3"))
 				f->meta->fileTypeTexObj = &mp3imgTexObj;
+			else if(isNeoGeoROM(f->name)) {
+				f->meta->fileTypeTexObj = &consoleFolderTexObj[CONSOLE_FOLDER_NEOGEO];
+				strcpy(f->meta->osType, "NEOGEO");
+				return;
+			}
+			else if(isPCEROM(f->name)) {
+				f->meta->fileTypeTexObj = &consoleFolderTexObj[CONSOLE_FOLDER_PCE];
+				strcpy(f->meta->osType, "PCE");
+				return;
+			}
 			else if(isAtariROM(f->name)) {
 				f->meta->fileTypeTexObj = &consoleFolderTexObj[CONSOLE_FOLDER_A2600];
 				strcpy(f->meta->osType, "A2600");

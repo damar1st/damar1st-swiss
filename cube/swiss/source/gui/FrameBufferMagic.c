@@ -88,12 +88,16 @@ static u16 consoleFolderIconPixels[CONSOLE_FOLDER_N64][96 * 32] __attribute__((a
 static u16 *n64IconPixels;
 static u16 *atariIconPixels;
 static u16 *ps1IconPixels;
+static u16 *neoGeoIconPixels;
+static u16 *pceIconPixels;
 
 static u16 *consoleIconBuffer(int kind)
 {
 	if (kind == CONSOLE_FOLDER_N64) return n64IconPixels;
 	if (kind == CONSOLE_FOLDER_A2600) return atariIconPixels;
 	if (kind == CONSOLE_FOLDER_PS1) return ps1IconPixels;
+	if (kind == CONSOLE_FOLDER_NEOGEO) return neoGeoIconPixels;
+	if (kind == CONSOLE_FOLDER_PCE) return pceIconPixels;
 	return consoleFolderIconPixels[kind];
 }
 GXTexObj fpkgimgTexObj;
@@ -451,6 +455,8 @@ static void initConsoleFolderIcons(void)
 	if (!n64IconPixels) n64IconPixels = memalign(32, sizeof(consoleFolderIconPixels[0]));
 	if (!atariIconPixels) atariIconPixels = memalign(32, sizeof(consoleFolderIconPixels[0]));
 	if (!ps1IconPixels) ps1IconPixels = memalign(32, sizeof(consoleFolderIconPixels[0]));
+	if (!neoGeoIconPixels) neoGeoIconPixels = memalign(32, sizeof(consoleFolderIconPixels[0]));
+	if (!pceIconPixels) pceIconPixels = memalign(32, sizeof(consoleFolderIconPixels[0]));
 	for (int k = 0; k < CONSOLE_FOLDER_COUNT; ++k) {
 		u16 *pixels = consoleIconBuffer(k);
 		if (!pixels) {
@@ -603,6 +609,29 @@ static void initConsoleFolderIcons(void)
 			consoleIconRect(k, 32, 24, 11, 3, dark);
 			consoleIconRect(k, 53, 24, 11, 3, dark);
 			consoleIconPixel(k, 27, 21, CONSOLE_RGB(90,230,120));
+			break;
+		case CONSOLE_FOLDER_NEOGEO:
+			// Original charcoal arcade console icon with gold accents and cartridge slot.
+			consoleIconRect(k, 17, 5, 62, 23, outline);
+			consoleIconRect(k, 18, 6, 60, 15, graphite);
+			consoleIconRect(k, 28, 8, 41, 5, dark);
+			consoleIconRect(k, 29, 8, 39, 1, metal);
+			consoleIconRect(k, 18, 21, 60, 6, dark);
+			consoleIconRect(k, 24, 23, 12, 3, metal);
+			consoleIconRect(k, 59, 23, 12, 3, metal);
+			consoleIconRect(k, 22, 16, 11, 2, CONSOLE_RGB(220,169,74));
+			consoleIconRect(k, 70, 15, 5, 3, red);
+			break;
+		case CONSOLE_FOLDER_PCE:
+			// Small ivory card-based console with dark HuCard slot and red power accent.
+			consoleIconRect(k, 29, 2, 38, 28, outline);
+			consoleIconRect(k, 30, 3, 36, 24, light);
+			consoleIconRect(k, 34, 8, 28, 5, graphite);
+			consoleIconRect(k, 36, 13, 24, 5, metal);
+			consoleIconRect(k, 38, 13, 20, 3, CONSOLE_RGB(226,219,192));
+			consoleIconRect(k, 33, 20, 7, 3, red);
+			consoleIconRect(k, 29, 26, 38, 4, metal);
+			consoleIconRect(k, 44, 27, 8, 2, dark);
 			break;
 		}
 		DCFlushRange(pixels, sizeof(consoleFolderIconPixels[0]));

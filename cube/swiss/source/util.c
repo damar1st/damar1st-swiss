@@ -82,9 +82,30 @@ bool isAtariROM(char *filename) {
 	       (endsWith(filename, ".a26") || endsWith(filename, ".bin") || endsWith(filename, ".zip"));
 }
 
+// Arcade sets are passed intact to the Neo Geo core; never launch its BIOS.
+bool isNeoGeoROM(char *filename) {
+	return getGameSystemPath(filename) == GAME_SYSTEM_PATH_NEOGEO &&
+	       endsWith(filename, ".zip") && strcasecmp(getRelativeName(filename), "neogeo.zip");
+}
+
+// Prefer HuCards and complete CD descriptors/images. Companion CD tracks
+// (.bin/.img/.sub) must stay beside their descriptor, not appear as games.
+bool isPCEROM(char *filename) {
+	if (getGameSystemPath(filename) != GAME_SYSTEM_PATH_PCE) return false;
+	const char *name = getRelativeName(filename);
+	if (!strcasecmp(name, "syscard1.pce") || !strcasecmp(name, "syscard2.pce") ||
+	    !strcasecmp(name, "syscard3.pce") || !strcasecmp(name, "gexpress.pce"))
+		return false;
+	return endsWith(filename, ".pce") || endsWith(filename, ".zip") ||
+	       endsWith(filename, ".cue") || endsWith(filename, ".ccd") ||
+	       endsWith(filename, ".chd");
+}
+
 bool canLoadFileType(char *filename, char **extraExtensions) {
-	if (getGameSystemPath(filename) == GAME_SYSTEM_PATH_PS1)
-		return isPS1Disc(filename);
+	game_system_path_t system = getGameSystemPath(filename);
+	if (system == GAME_SYSTEM_PATH_PS1) return isPS1Disc(filename);
+	if (system == GAME_SYSTEM_PATH_NEOGEO) return isNeoGeoROM(filename);
+	if (system == GAME_SYSTEM_PATH_PCE) return isPCEROM(filename);
 	if(isGameBoyROM(filename) || isSegaROM(filename) || isNintendoROM(filename) || isN64ROM(filename) || isAtariROM(filename))
 		return true;
 	char **ext;
@@ -184,7 +205,14 @@ static const game_system_path_info *findGameSystemPath(char *path)
 		{"atari 2600", GAME_SYSTEM_PATH_A2600, -1},
 		{"ps1", GAME_SYSTEM_PATH_PS1, -1}, {"psx", GAME_SYSTEM_PATH_PS1, -1},
 		{"playstation", GAME_SYSTEM_PATH_PS1, -1}, {"playstation 1", GAME_SYSTEM_PATH_PS1, -1},
-		{"sony playstation", GAME_SYSTEM_PATH_PS1, -1}, {"sony playstation 1", GAME_SYSTEM_PATH_PS1, -1}
+		{"sony playstation", GAME_SYSTEM_PATH_PS1, -1}, {"sony playstation 1", GAME_SYSTEM_PATH_PS1, -1},
+		{"neogeo", GAME_SYSTEM_PATH_NEOGEO, -1}, {"neo geo", GAME_SYSTEM_PATH_NEOGEO, -1},
+		{"neo-geo", GAME_SYSTEM_PATH_NEOGEO, -1}, {"aes", GAME_SYSTEM_PATH_NEOGEO, -1},
+		{"mvs", GAME_SYSTEM_PATH_NEOGEO, -1},
+		{"pce", GAME_SYSTEM_PATH_PCE, -1}, {"pcengine", GAME_SYSTEM_PATH_PCE, -1},
+		{"pc engine", GAME_SYSTEM_PATH_PCE, -1}, {"pc-engine", GAME_SYSTEM_PATH_PCE, -1},
+		{"turbografx", GAME_SYSTEM_PATH_PCE, -1}, {"turbografx16", GAME_SYSTEM_PATH_PCE, -1},
+		{"turbografx-16", GAME_SYSTEM_PATH_PCE, -1}, {"pc engine cd", GAME_SYSTEM_PATH_PCE, -1}
 	};
 	path = getDevicePath(path);
 	if (strncasecmp(path, "/games/", sizeof("/games/") - 1))
@@ -271,6 +299,8 @@ int getConsoleFolderKind(char *path)
 		case GAME_SYSTEM_PATH_N64: return CONSOLE_FOLDER_N64;
 		case GAME_SYSTEM_PATH_A2600: return CONSOLE_FOLDER_A2600;
 		case GAME_SYSTEM_PATH_PS1: return CONSOLE_FOLDER_PS1;
+		case GAME_SYSTEM_PATH_NEOGEO: return CONSOLE_FOLDER_NEOGEO;
+		case GAME_SYSTEM_PATH_PCE: return CONSOLE_FOLDER_PCE;
 		default: return -1;
 	}
 }
@@ -280,7 +310,8 @@ const char *getConsoleFolderName(char *path)
 	static const char *names[CONSOLE_FOLDER_COUNT] = {
 		"Nintendo GameCube", "Game Boy", "Game Boy Color", "Game Boy Advance",
 		"Sega Mega Drive", "Sega Master System", "Sega Game Gear",
-		"Nintendo NES", "Super Nintendo", "Nintendo 64", "Atari 2600", "Sony PlayStation"
+		"Nintendo NES", "Super Nintendo", "Nintendo 64", "Atari 2600", "Sony PlayStation",
+		"Neo Geo", "PC Engine"
 	};
 	int kind = getConsoleFolderKind(path);
 	return kind >= 0 ? names[kind] : NULL;
