@@ -81,6 +81,7 @@ replace_once("Gamecube/GamecubeMain.cpp",
     '#include "Autoboot.h"',
     '''#include "Autoboot.h"
 #ifdef HW_DOL
+#include <sdcard/card_cmn.h>
 #include <sdcard/card_io.h>
 #endif''')
 
@@ -102,7 +103,7 @@ void swissCleanReturn()
     // A manually mounted "sd:" is not necessarily shut down by fatDeinit().
     // Put initialized SD Gecko/SD2SP2 cards back in the same 512-byte,
     // CRC-disabled state Swiss uses when handing off to another executable.
-    for (int channel = 0; channel < 3; ++channel) {
+    for (int channel = 0; channel < MAX_DRIVE; ++channel) {
         if (sdgecko_isInitialized(channel)) {
             sdgecko_setPageSize(channel, 512);
             sdgecko_enableCRC(channel, false);
