@@ -113,13 +113,18 @@ n64_variant n64_select_variant(FILE *rom, bool zip) {
                      id == 0x5a53 || // ZS: Majora's Mask
                      id == 0x5044 || // PD: Perfect Dark
                      id == 0x5351;   // SQ: StarCraft 64
-    // Conservative Rice candidates based on community compatibility reports.
-    // These are provisional until verified on real GameCube hardware.
-    bool rice = id == 0x444f || // DO: Donkey Kong 64
-                id == 0x5750 || // WP: Wipeout 64
-                id == 0x534c || // SL: Spider-Man
-                id == 0x504e || // PN: Pokemon Puzzle League
-                id == 0x524f;   // RO: Road Rash 64
+    // Cube64 1.4.2 documents Rice as faster on some games. Prefer it in Auto.
+    // glN64 supports framebuffer textures (notably the Ocarina of Time pause menu).
+    // Hardware compatibility and performance remain game-dependent.
+    bool rice = id != 0x5a4c; // ZL: The Legend of Zelda: Ocarina of Time
+    return rice ? (expansion ? N64_RICE_8 : N64_RICE_4) :
+                  (expansion ? N64_GLN64_8 : N64_GLN64_4);
+}
+
+// A manual renderer choice never changes the automatic Expansion Pak decision.
+n64_variant n64_with_renderer(n64_variant variant, bool rice) {
+    if (variant == N64_INVALID) return N64_INVALID;
+    bool expansion = variant == N64_GLN64_8 || variant == N64_RICE_8;
     return rice ? (expansion ? N64_RICE_8 : N64_RICE_4) :
                   (expansion ? N64_GLN64_8 : N64_GLN64_4);
 }

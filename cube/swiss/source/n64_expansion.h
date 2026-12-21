@@ -14,5 +14,6 @@ typedef enum {
 
 // Classify by cartridge ID (including ZIPs), not filename.
 n64_variant n64_select_variant(FILE *rom, bool zip);
+n64_variant n64_with_renderer(n64_variant variant, bool rice);
 const char *n64_emulator_path(n64_variant variant);
 #endif
