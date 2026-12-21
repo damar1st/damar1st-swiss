@@ -36,8 +36,8 @@ games, place your own syscard3.pce BIOS in RetroArch's system directory
 See https://docs.libretro.com/library/beetle_pce_fast/.
 
 ## Test
-Select a game in Swiss and press A. Swiss passes its external SD directory
-and original filename separately to the current GameCube RetroArch frontend.
+Select a game in Swiss and press A. Swiss passes its full external SD content path as a single positional argument
+to the GameCube RetroArch frontend (including spaces and the original basename).
 The cores handle controller mapping, saves and quitting. Configure the
 RetroArch menu-toggle hotkey if necessary. Direct launch, actual performance,
 controller input, save handling, and return to Swiss need real-hardware tests.

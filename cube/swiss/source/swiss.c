@@ -1762,8 +1762,10 @@ static void boot_atari_rom(void)
 	free(romPath);
 }
 
-// Recent RetroArch GameCube builds take the content directory and filename
-// as separate arguments. The DOL loader supplies the external argv[0].
+// RetroArch's libogc GameCube frontend parses a single full content path.
+// Only the Wii branch combines separate directory/filename arguments.
+// A full positional path also works with the newer Gekko frontend. The
+// DOL loader supplies the external argv[0].
 static void boot_retroarch_console_rom(void)
 {
 	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
@@ -1802,13 +1804,11 @@ static void boot_retroarch_console_rom(void)
 	}
 
 	char *romPath = getExternalPath(curFile.name);
-	char *name = romPath ? strrchr(romPath, '/') : NULL;
-	if (name && name[1]) {
-		*name++ = '\0';
-		char *argv[] = { emulator.name, romPath, name };
-		print_debug("Launching RetroArch ROM: %s/%s\n", romPath, name);
+	if (romPath && *romPath && strrchr(romPath, '/') && strrchr(romPath, '/')[1]) {
+		char *argv[] = { emulator.name, romPath };
+		print_debug("Launching RetroArch ROM: %s\n", romPath);
 		// In particular, keep Neo Geo's original ZIP basename (the arcade ID).
-		boot_dol_with_options(&emulator, 3, argv, false);
+		boot_dol_with_options(&emulator, 2, argv, false);
 	} else {
 		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Invalid ROM path."));
 		sleep(3);
