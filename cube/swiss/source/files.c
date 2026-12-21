@@ -1,4 +1,5 @@
 #include <fnmatch.h>
+#include <ctype.h>
 #include <gccore.h>
 #include <stdarg.h>
 #include <stdlib.h>
@@ -79,7 +80,7 @@ static bool sortLibraryEntries(file_handle **entries, int count)
 			const char *consoleName = getConsoleFolderName(file->name);
 			if (consoleName)
 				label = consoleName;
-		} else if (file->fileType == IS_FILE && localSD &&
+		} else if (file->fileType == IS_FILE && localSD && !isPS1Disc(file->name) &&
 		           (endsWith(file->name, ".gcm") || endsWith(file->name, ".iso") ||
 		            endsWith(file->name, ".fdi"))) {
 			char title[256];
@@ -104,11 +105,72 @@ static bool sortLibraryEntries(file_handle **entries, int count)
 	return true;
 }
 
+// Prefer each CUE sheet to the raw tracks it actually names. Never hide
+// standalone BIN/IMG games, and do not read large images when listing files.
+static bool *ps1CueTracks(file_handle *dir, int count)
+{
+	if (getGameSystemPath(curDir.name) != GAME_SYSTEM_PATH_PS1 || count <= 0 ||
+	    (devices[DEVICE_CUR] != &__device_sd_a && devices[DEVICE_CUR] != &__device_sd_b &&
+	     devices[DEVICE_CUR] != &__device_sd_c))
+		return NULL;
+	bool *hidden = calloc(count, sizeof(*hidden));
+	if (!hidden)
+		return NULL;
+	for (int i = 0; i < count; ++i) {
+		if (dir[i].fileType != IS_FILE || !endsWith(dir[i].name, ".cue") ||
+		    !dir[i].size || dir[i].size > 65536)
+			continue;
+		file_handle cue = {0};
+		cue.device = devices[DEVICE_CUR];
+		strcpy(cue.name, dir[i].name);
+		FILE *stream = openFileStream(&cue);
+		if (!stream) {
+			cue.device->closeFile(&cue);
+			continue;
+		}
+		char line[PATHNAME_MAX + 32], parent[PATHNAME_MAX], target[PATHNAME_MAX];
+		getParentPath(cue.name, parent);
+		while (fgets(line, sizeof(line), stream)) {
+			char *p = line;
+			while (isspace((unsigned char)*p)) ++p;
+			if (strncasecmp(p, "FILE", 4) || !isspace((unsigned char)p[4]))
+				continue;
+			p += 4;
+			while (isspace((unsigned char)*p)) ++p;
+			char *end;
+			if (*p == '"') {
+				++p;
+				end = strchr(p, '"');
+			} else {
+				end = p + strcspn(p, " \t\r\n");
+			}
+			if (!end || end == p)
+				continue;
+			*end = '\0';
+			if (*p == '/' || *p == '\\' || strchr(p, ':'))
+				continue;
+			for (char *q = p; *q; ++q)
+				if (*q == '\\') *q = '/';
+			if (concat_path(target, parent, p) >= sizeof(target))
+				continue;
+			for (int j = 0; j < count; ++j) {
+				if (dir[j].fileType == IS_FILE &&
+				    (endsWith(dir[j].name, ".bin") || endsWith(dir[j].name, ".img") ||
+				     endsWith(dir[j].name, ".iso")) && !strcasecmp(dir[j].name, target))
+					hidden[j] = true;
+			}
+		}
+		fclose(stream);
+	}
+	return hidden;
+}
+
 int sortFiles(file_handle* dir, int numFiles, file_handle*** sortedDir)
 {
 	int i = 0;
 	file_handle** dirEntries = calloc(numFiles, sizeof(file_handle*));
 	if(dirEntries) {
+		bool *cueTracks = ps1CueTracks(dir, numFiles);
 		for(int j = 0; j < numFiles; j++) {
 			switch(dir[j].fileType) {
 				case IS_FILE: {
@@ -131,6 +193,9 @@ int sortFiles(file_handle* dir, int numFiles, file_handle*** sortedDir)
 					else if(system == GAME_SYSTEM_PATH_N64) {
 						if(!isN64ROM(dir[j].name)) continue;
 					}
+					else if(system == GAME_SYSTEM_PATH_PS1) {
+						if(!isPS1Disc(dir[j].name) || (cueTracks && cueTracks[j])) continue;
+					}
 					else if(system == GAME_SYSTEM_PATH_GC) {
 						if(!endsWith(path, ".iso") && !endsWith(path, ".gcm") &&
 						   !endsWith(path, ".fdi") && !endsWith(path, ".tgc") &&
@@ -148,6 +213,7 @@ int sortFiles(file_handle* dir, int numFiles, file_handle*** sortedDir)
 			}
 			dirEntries[i++] = &dir[j];
 		}
+		free(cueTracks);
 		if (!sortLibraryEntries(dirEntries, i))
 			qsort(dirEntries, i, sizeof(file_handle*), fileComparator);
 	}

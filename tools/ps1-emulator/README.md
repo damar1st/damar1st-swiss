@@ -1,16 +1,29 @@
-# PS1 emulator – GameCube return-to-loader test
+# PS1 library – Swiss / GameCube
 
-Builds upstream pcsxgc source at a30b271718541dce8a8fe161b56b90553f66ab7d using libogc2.
-Upstream commit replaces the old SDLoad signature check and hardware reboot
-with exit(0). Swiss supplies a loader return stub. Actual return and performance
-must be tested on GameCube hardware.
+This package builds the pinned pcsxgc source with Unai and Peops GPU plugins.
+The CubeSX V4 SD cleanup and Swiss return stub patch are unchanged; GameCube
+autoboot is now deferred until all frames and the controller callback exist.
+The actual SD adapter is passed from Swiss. Default in-game menu: START + X.
 
-Copy the two DOLs from the PS1-GameCube-SD artifact to /emulators/cubesx/.
-Try CubeSX-Unai.dol first, with CubeSX-Peops.dol as the alternate renderer.
-Keep existing /wiisx/ settings, BIOS and saves. Test via Load ISO and Quit;
-default in-game menu combo is Start+X. This workflow does not modify Swiss,
-add game images or change the emulator's controller settings.
+Install both DOLs in /emulators/cubesx/. Put your own PS1 disc images in
+/games/PS1/ (FAT32). Supported launchable formats: CUE/BIN, IMG, ISO,
+CHD and PBP. CHD/PBP hardware compatibility still needs testing. For CUE
+images, keep referenced tracks next to the sheet with relative references.
+Swiss hides referenced BIN/IMG/ISO tracks in the same folder and launches
+the CUE. Standalone images remain visible. ZIP is not supported.
+
+Unai is the default renderer; if its DOL is absent, Swiss uses Peops.
+Optional /emulators/cubesx/renderers.ini selects a renderer per exact
+SD-relative disc path; e.g. a line /games/PS1/My Game.cue=peops.
+Use unai or peops as values. Matching is case-insensitive.
+No verified per-game Peops preference database exists yet; add tested
+exceptions as hardware comparisons become available. Swiss cannot
+automatically detect graphical errors or performance after a game boots.
+Do not replace an existing renderers.ini when updating.
+
+Keep existing /wiisx/ settings, BIOS and saves, and install the updated Swiss
+as both the normal boot DOL and /AUTOEXEC.DOL if both contain Swiss on your SD.
+Back up prior DOLs first. Test launch, controls, disc swapping where applicable,
+and return from the game with Quit.
 
 Source: https://github.com/emukidid/pcsxgc/tree/a30b271718541dce8a8fe161b56b90553f66ab7d
-
-Diagnostic revision: preserves a Swiss STUBHAXX stub detected at main entry, restores it after VM cleanup if changed, and reports the status in the Quit confirmation. If the stub is intact but a reboot still occurs, the underlying SD reload path remains to be diagnosed.

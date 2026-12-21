@@ -352,6 +352,12 @@ void populate_meta(file_handle *f) {
 				f->meta->fileTypeTexObj = &consoleFolderTexObj[CONSOLE_FOLDER_A2600];
 				strcpy(f->meta->osType, "A2600");
 			}
+			else if(isPS1Disc(f->name)) {
+				f->meta->fileTypeTexObj = &consoleFolderTexObj[CONSOLE_FOLDER_PS1];
+				strcpy(f->meta->osType, "PS1");
+				// Do not attempt to open a PS1 ISO as a GameCube disc.
+				return;
+			}
 			else if(isN64ROM(f->name)) {
 				f->meta->fileTypeTexObj = &consoleFolderTexObj[CONSOLE_FOLDER_N64];
 				strcpy(f->meta->osType, "N64");

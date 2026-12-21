@@ -68,6 +68,14 @@ bool isN64ROM(char *filename) {
 	        endsWith(filename, ".v64") || endsWith(filename, ".zip"));
 }
 
+// PS1 images are never executable DOL/BIN or GameCube images inside this library.
+bool isPS1Disc(char *filename) {
+	return getGameSystemPath(filename) == GAME_SYSTEM_PATH_PS1 &&
+	       (endsWith(filename, ".cue") || endsWith(filename, ".bin") ||
+	        endsWith(filename, ".img") || endsWith(filename, ".iso") ||
+	        endsWith(filename, ".chd") || endsWith(filename, ".pbp"));
+}
+
 // Atari .bin and .zip files are ROMs only in the Atari library.
 bool isAtariROM(char *filename) {
 	return getGameSystemPath(filename) == GAME_SYSTEM_PATH_A2600 &&
@@ -75,6 +83,8 @@ bool isAtariROM(char *filename) {
 }
 
 bool canLoadFileType(char *filename, char **extraExtensions) {
+	if (getGameSystemPath(filename) == GAME_SYSTEM_PATH_PS1)
+		return isPS1Disc(filename);
 	if(isGameBoyROM(filename) || isSegaROM(filename) || isNintendoROM(filename) || isN64ROM(filename) || isAtariROM(filename))
 		return true;
 	char **ext;
@@ -171,7 +181,10 @@ static const game_system_path_info *findGameSystemPath(char *path)
 		{"super famicom", GAME_SYSTEM_PATH_SNES, -1},
 		{"n64", GAME_SYSTEM_PATH_N64, -1}, {"nintendo 64", GAME_SYSTEM_PATH_N64, -1},
 		{"a2600", GAME_SYSTEM_PATH_A2600, -1}, {"atari2600", GAME_SYSTEM_PATH_A2600, -1},
-		{"atari 2600", GAME_SYSTEM_PATH_A2600, -1}
+		{"atari 2600", GAME_SYSTEM_PATH_A2600, -1},
+		{"ps1", GAME_SYSTEM_PATH_PS1, -1}, {"psx", GAME_SYSTEM_PATH_PS1, -1},
+		{"playstation", GAME_SYSTEM_PATH_PS1, -1}, {"playstation 1", GAME_SYSTEM_PATH_PS1, -1},
+		{"sony playstation", GAME_SYSTEM_PATH_PS1, -1}, {"sony playstation 1", GAME_SYSTEM_PATH_PS1, -1}
 	};
 	path = getDevicePath(path);
 	if (strncasecmp(path, "/games/", sizeof("/games/") - 1))
@@ -257,6 +270,7 @@ int getConsoleFolderKind(char *path)
 		case GAME_SYSTEM_PATH_SNES: return CONSOLE_FOLDER_SNES;
 		case GAME_SYSTEM_PATH_N64: return CONSOLE_FOLDER_N64;
 		case GAME_SYSTEM_PATH_A2600: return CONSOLE_FOLDER_A2600;
+		case GAME_SYSTEM_PATH_PS1: return CONSOLE_FOLDER_PS1;
 		default: return -1;
 	}
 }
@@ -266,7 +280,7 @@ const char *getConsoleFolderName(char *path)
 	static const char *names[CONSOLE_FOLDER_COUNT] = {
 		"Nintendo GameCube", "Game Boy", "Game Boy Color", "Game Boy Advance",
 		"Sega Mega Drive", "Sega Master System", "Sega Game Gear",
-		"Nintendo NES", "Super Nintendo", "Nintendo 64", "Atari 2600"
+		"Nintendo NES", "Super Nintendo", "Nintendo 64", "Atari 2600", "Sony PlayStation"
 	};
 	int kind = getConsoleFolderKind(path);
 	return kind >= 0 ? names[kind] : NULL;

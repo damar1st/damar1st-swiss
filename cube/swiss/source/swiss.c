@@ -1780,6 +1780,90 @@ done:
 	}
 }
 
+// Unai is the upstream performance-oriented default. Maintain tested
+// per-disc exceptions without guessing compatibility from disc region/genre.
+// Optional /emulators/cubesx/renderers.ini lines: /games/PS1/Game.cue=peops
+static bool ps1_select_peops(DEVICEHANDLER_INTERFACE *device, char *game)
+{
+	file_handle config = {0};
+	config.device = device;
+	concat_path(config.name, device->initial->name, "emulators/cubesx/renderers.ini");
+	if (device->statFile(&config) != 0 || !config.size || config.size > 65536) {
+		device->closeFile(&config);
+		return false;
+	}
+	FILE *stream = openFileStream(&config);
+	if (!stream) {
+		device->closeFile(&config);
+		return false;
+	}
+	bool peops = false;
+	char line[PATHNAME_MAX + 32];
+	const char *path = getDevicePath(game);
+	while (fgets(line, sizeof(line), stream)) {
+		char *key = line;
+		while (*key == ' ' || *key == '\t') ++key;
+		if (*key == '#' || *key == ';') continue;
+		char *eq = strrchr(key, '=');
+		if (!eq) continue;
+		*eq++ = '\0';
+		char *end = key + strlen(key);
+		while (end > key && (end[-1] == ' ' || end[-1] == '\t')) *--end = '\0';
+		while (*eq == ' ' || *eq == '\t') ++eq;
+		end = eq + strlen(eq);
+		while (end > eq && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r' || end[-1] == '\n'))
+			*--end = '\0';
+		if (!strcasecmp(key, path)) {
+			if (!strcasecmp(eq, "peops")) peops = true;
+			else if (!strcasecmp(eq, "unai")) peops = false;
+		}
+	}
+	fclose(stream);
+	return peops;
+}
+
+static void boot_ps1_disc(void)
+{
+	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
+	const char *slot = device == &__device_sd_a ? "a" :
+	                   device == &__device_sd_b ? "b" :
+	                   device == &__device_sd_c ? "c" : NULL;
+	const char *error = NULL;
+	file_handle emulator = {0};
+	char discPath[192];
+	if (!slot) {
+		error = "PS1 requires an SD card adapter.";
+		goto done;
+	}
+	if (snprintf(discPath, sizeof(discPath), "sd:%s", getDevicePath(curFile.name)) >= (int)sizeof(discPath)) {
+		error = "PS1 disc path is too long.";
+		goto done;
+	}
+	bool peops = ps1_select_peops(device, curFile.name);
+	for (int attempt = 0; attempt < 2; ++attempt, peops = !peops) {
+		const char *path = peops ? "emulators/cubesx/CubeSX-Peops.dol" :
+		                            "emulators/cubesx/CubeSX-Unai.dol";
+		memset(&emulator, 0, sizeof(emulator));
+		emulator.device = device;
+		concat_path(emulator.name, device->initial->name, path);
+		if (device->statFile(&emulator) == 0 && emulator.fileType == IS_FILE && emulator.size) {
+			print_debug("PS1 renderer: %s\n", path);
+			char *argv[] = { emulator.name, discPath, (char *)slot };
+			boot_dol_with_options(&emulator, 3, argv, false);
+			device->closeFile(&emulator);
+			return;
+		}
+		device->closeFile(&emulator);
+	}
+	error = "CubeSX not found.\nInstall /emulators/cubesx/ DOLs.";
+done:
+	if (error) {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, error));
+		sleep(4);
+		DrawDispose(msgBox);
+	}
+}
+
 /* Manage file  - The user will be asked what they want to do with the currently selected file - copy/move/delete*/
 bool manage_file() {
 	bool isFile = curFile.fileType == IS_FILE;
@@ -2588,6 +2672,10 @@ void load_file()
 	if(strlen(fileName)>4) {
 		if(isAtariROM(fileName)) {
 			boot_atari_rom();
+			return;
+		}
+		if(isPS1Disc(fileName)) {
+			boot_ps1_disc();
 			return;
 		}
 		if(isN64ROM(fileName)) {

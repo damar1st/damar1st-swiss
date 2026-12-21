@@ -87,11 +87,13 @@ GXTexObj consoleFolderTexObj[CONSOLE_FOLDER_COUNT];
 static u16 consoleFolderIconPixels[CONSOLE_FOLDER_N64][96 * 32] __attribute__((aligned(32)));
 static u16 *n64IconPixels;
 static u16 *atariIconPixels;
+static u16 *ps1IconPixels;
 
 static u16 *consoleIconBuffer(int kind)
 {
 	if (kind == CONSOLE_FOLDER_N64) return n64IconPixels;
 	if (kind == CONSOLE_FOLDER_A2600) return atariIconPixels;
+	if (kind == CONSOLE_FOLDER_PS1) return ps1IconPixels;
 	return consoleFolderIconPixels[kind];
 }
 GXTexObj fpkgimgTexObj;
@@ -448,6 +450,7 @@ static void initConsoleFolderIcons(void)
 	memset(consoleFolderIconPixels, 0, sizeof(consoleFolderIconPixels));
 	if (!n64IconPixels) n64IconPixels = memalign(32, sizeof(consoleFolderIconPixels[0]));
 	if (!atariIconPixels) atariIconPixels = memalign(32, sizeof(consoleFolderIconPixels[0]));
+	if (!ps1IconPixels) ps1IconPixels = memalign(32, sizeof(consoleFolderIconPixels[0]));
 	for (int k = 0; k < CONSOLE_FOLDER_COUNT; ++k) {
 		u16 *pixels = consoleIconBuffer(k);
 		if (!pixels) {
@@ -587,6 +590,19 @@ static void initConsoleFolderIcons(void)
 			consoleIconRect(k, 19, 21, 58, 6, CONSOLE_RGB(155,91,49));
 			consoleIconRect(k, 20, 22, 56, 1, CONSOLE_RGB(203,138,78));
 			consoleIconRect(k, 20, 26, 56, 1, CONSOLE_RGB(105,60,37));
+			break;
+		case CONSOLE_FOLDER_PS1:
+			// Original stylized grey CD console silhouette.
+			consoleIconRect(k, 20, 4, 56, 24, outline);
+			consoleIconRect(k, 21, 5, 54, 22, metal);
+			consoleIconOval(k, 48, 14, 14, 9, graphite);
+			consoleIconOval(k, 48, 13, 12, 8, CONSOLE_RGB(174,184,199));
+			consoleIconOval(k, 28, 12, 4, 4, dark);
+			consoleIconOval(k, 68, 12, 4, 4, dark);
+			consoleIconRect(k, 21, 23, 54, 5, graphite);
+			consoleIconRect(k, 32, 24, 11, 3, dark);
+			consoleIconRect(k, 53, 24, 11, 3, dark);
+			consoleIconPixel(k, 27, 21, CONSOLE_RGB(90,230,120));
 			break;
 		}
 		DCFlushRange(pixels, sizeof(consoleFolderIconPixels[0]));
@@ -1847,7 +1863,8 @@ uiDrawObj_t* DrawFileBrowserButton(int x1, int y1, int x2, int y2, const char *m
 			|| (end = endsWith(start,".iso"))
 			|| (end = endsWith(start,".mp3"))
 			|| (end = endsWith(start,".sav"))
-			|| (end = endsWith(start,".tgc"))) {
+			|| (end = endsWith(start,".tgc"))
+			|| (isPS1Disc(eventData->file->name) && (end = strrchr(start, '.')))) {
 			if(fileName) {
 				*end = '\0';
 			}
