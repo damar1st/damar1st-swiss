@@ -30,6 +30,7 @@
 static u32 minaddress = 0;
 static u32 maxaddress = 0;
 static u32 _entrypoint, _dst, _src, _len;
+static bool legacyLoaderStub;
 
 typedef int (*BOOTSTUB) (u32 entrypoint, u32 dst, u32 src, int len, u32 invlen, u32 invaddress, u32 zerolen, u32 zeroaddress);
 
@@ -148,6 +149,25 @@ void ARAMRunStub(void)
 	char *s = (char *) ARAMStub;
 
 	install_code(1);	// Must happen here because libOGC likes to write over all exception handlers.
+
+	// RetroArch's native Gekko loader and older libogc check STUBHAXX
+	// at +4, whereas Swiss's GameCube stub places it at +8. The stub
+	// already has an alternate mfmsr entry at +0x10. Branch there and
+	// move only the signature for explicitly selected RetroArch cores.
+	// Guard the known header; never change other resident patches.
+	if (legacyLoaderStub) {
+		u32 *header = (u32 *)0x80001800;
+		if (header[0] == 0x7c6000a6 && header[1] == 0x48000014 &&
+		    header[2] == 0x53545542 && header[3] == 0x48415858 &&
+		    header[4] == 0x7c6000a6 && header[5] == 0x60000000) {
+			header[0] = 0x48000010; // b +0x10, equivalent alternate entry
+			header[1] = 0x53545542; // STUB
+			header[2] = 0x48415858; // HAXX
+			header[3] = 0x60000000; // nop
+			DCFlushRange(header, 32);
+			ICInvalidateRange(header, 32);
+		}
+	}
 
 	/*** Round length to 32 bytes ***/
 	if (_len & 0x1f) _len = (_len & ~0x1f) + 0x20;
@@ -314,7 +334,7 @@ u32 DOLSizeFix(DOLHEADER *dol)
 *
 * Pass in a memory pointer to a previously loaded DOL
 ****************************************************************************/
-int DOLtoARAM(unsigned char *dol, char *argz, size_t argz_len)
+int DOLtoARAMWithLoaderStub(unsigned char *dol, char *argz, size_t argz_len, bool legacyStub)
 {
   DOLHEADER *dolhdr;
   u32 sizeinbytes;
@@ -407,10 +427,17 @@ int DOLtoARAM(unsigned char *dol, char *argz, size_t argz_len)
   }
 
   /*** Now go run it ***/
+  legacyLoaderStub = legacyStub;
   ARAMRun(dolhdr->entryPoint, minaddress, ARAMSTART, sizeinbytes);
+  legacyLoaderStub = false;
 
   /*** Will never return ***/
   return 1;
+}
+
+int DOLtoARAM(unsigned char *dol, char *argz, size_t argz_len)
+{
+  return DOLtoARAMWithLoaderStub(dol, argz, argz_len, false);
 }
 
 static void ELFMinMax(Elf32_Ehdr *ehdr, Elf32_Phdr *phdr)

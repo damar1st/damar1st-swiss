@@ -1391,7 +1391,7 @@ fail_early:
 	}
 }
 
-static void boot_dol_with_options(file_handle* file, int argc, char *argv[], bool useSidecars)
+static void boot_dol_with_options(file_handle* file, int argc, char *argv[], bool useSidecars, bool legacyLoaderStub)
 {
 	void *buffer = memalign(32, file->size);
 	if(!buffer) {
@@ -1559,7 +1559,7 @@ static void boot_dol_with_options(file_handle* file, int argc, char *argv[], boo
 		BINtoARAM(buffer, file->size, 0x80003100, 0x80003100);
 	}
 	else {
-		DOLtoARAM(buffer, argz, argz_len);
+		DOLtoARAMWithLoaderStub(buffer, argz, argz_len, legacyLoaderStub);
 	}
 	free(argz);
 	free(buffer);
@@ -1573,7 +1573,7 @@ static void boot_dol_with_options(file_handle* file, int argc, char *argv[], boo
 // Existing homebrew starts keep their normal .cli / .dcp behavior.
 void boot_dol(file_handle* file, int argc, char *argv[])
 {
-	boot_dol_with_options(file, argc, argv, true);
+	boot_dol_with_options(file, argc, argv, true, false);
 }
 
 static void boot_gameboy_rom(void)
@@ -1604,7 +1604,7 @@ static void boot_gameboy_rom(void)
 	char *argv[] = { emulator.name, romPath };
 	print_debug("Launching emGBA ROM: %s\n", romPath);
 	// Arguments are passed directly; no per-game CLI file or DCP prompt.
-	boot_dol_with_options(&emulator, 2, argv, false);
+	boot_dol_with_options(&emulator, 2, argv, false, false);
 	device->closeFile(&emulator);
 	free(romPath);
 }
@@ -1664,7 +1664,7 @@ static void boot_sega_rom(void)
 	directory[directoryLength] = '\0';
 	char *argv[] = { emulator.name, directory, name + 1 };
 	print_debug("Launching Genesis Plus GX ROM: %s%s\n", directory, name + 1);
-	boot_dol_with_options(&emulator, 3, argv, false);
+	boot_dol_with_options(&emulator, 3, argv, false, false);
 	device->closeFile(&emulator);
 	free(romPath);
 }
@@ -1713,7 +1713,7 @@ static void boot_nintendo_rom(void)
 	snprintf(directory, sizeof(directory), "%s%.*s", prefix, (int)(name + 1 - path), path);
 	char *argv[] = { emulator.name, directory, name + 1 };
 	print_debug("Launching Nintendo ROM: %s%s\n", directory, name + 1);
-	boot_dol_with_options(&emulator, 3, argv, false);
+	boot_dol_with_options(&emulator, 3, argv, false, false);
 	device->closeFile(&emulator);
 }
 
@@ -1756,7 +1756,7 @@ static void boot_atari_rom(void)
 		char *argv[] = { emulator.name, romPath };
 		print_debug("Launching Stella ROM: %s\n", romPath);
 		// Pass the selected ROM, ignoring any stale per-DOL .cli / .dcp.
-		boot_dol_with_options(&emulator, 2, argv, false);
+		boot_dol_with_options(&emulator, 2, argv, false, false);
 	}
 	device->closeFile(&emulator);
 	free(romPath);
@@ -1808,7 +1808,8 @@ static void boot_retroarch_console_rom(void)
 		char *argv[] = { emulator.name, romPath };
 		print_debug("Launching RetroArch ROM: %s\n", romPath);
 		// In particular, keep Neo Geo's original ZIP basename (the arcade ID).
-		boot_dol_with_options(&emulator, 2, argv, false);
+		// Use the compatible STUBHAXX offset for RetroArch's exit path.
+		boot_dol_with_options(&emulator, 2, argv, false, true);
 	} else {
 		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Invalid ROM path."));
 		sleep(3);
@@ -2038,7 +2039,7 @@ static void boot_n64_rom(void)
 	}
 	sprintf(romPath, "sd:%s", path);
 	char *argv[] = { emulator.name, romPath, (char *)slot };
-	boot_dol_with_options(&emulator, 3, argv, false);
+	boot_dol_with_options(&emulator, 3, argv, false, false);
 done:
 	if (emulator.device) device->closeFile(&emulator);
 	free(romPath);
@@ -2078,7 +2079,7 @@ static void boot_ps1_disc(void)
 		if (device->statFile(&emulator) == 0 && emulator.fileType == IS_FILE && emulator.size) {
 			print_debug("PS1 renderer: %s\n", path);
 			char *argv[] = { emulator.name, discPath, (char *)slot };
-			boot_dol_with_options(&emulator, 3, argv, false);
+			boot_dol_with_options(&emulator, 3, argv, false, false);
 			device->closeFile(&emulator);
 			return;
 		}
