@@ -66,6 +66,10 @@ jobs:
       - name: Swiss boot and return compatibility
         working-directory: retroarch
         run: python3 ../swiss/tools/arcade-emulator/patch-retroarch.py "${{ matrix.core }}"
+      - name: CPS-1 startup diagnostics and ZIP safeguards
+        if: matrix.core == 'fbalpha2012_cps1'
+        working-directory: core
+        run: python3 ../swiss/tools/arcade-emulator/patch-cps1.py
       - name: Build static core
         working-directory: core/${{ matrix.dir }}
         shell: bash
