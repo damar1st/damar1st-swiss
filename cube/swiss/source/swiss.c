@@ -1763,10 +1763,9 @@ static void boot_atari_rom(void)
 	free(romPath);
 }
 
-// RetroArch's libogc GameCube frontend parses a single full content path.
-// Only the Wii branch combines separate directory/filename arguments.
-// A full positional path also works with the newer Gekko frontend. The
-// DOL loader supplies the external argv[0].
+// The native Gekko frontend accepts a directory and filename as separate
+// arguments. Use that upstream convention for Arcade; retain the existing
+// single full content path for PC Engine. The loader supplies argv[0].
 static void boot_retroarch_console_rom(void)
 {
 	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
@@ -1818,12 +1817,22 @@ static void boot_retroarch_console_rom(void)
 	}
 
 	char *romPath = getExternalPath(curFile.name);
-	if (romPath && *romPath && strrchr(romPath, '/') && strrchr(romPath, '/')[1]) {
-		char *argv[] = { emulator.name, romPath };
+	char *name = romPath ? strrchr(romPath, '/') : NULL;
+	char directory[PATHNAME_MAX];
+	if (name && name[1] && (size_t)(name + 1 - romPath) < sizeof(directory)) {
 		print_debug("Launching RetroArch ROM: %s\n", romPath);
-		// Preserve each arcade ZIP basename (the ROM set ID).
+		// Preserve the original ZIP basename and the external device prefix.
 		// Use the compatible STUBHAXX offset for RetroArch's exit path.
-		boot_dol_with_options(&emulator, 2, argv, false, true);
+		if (arcade) {
+			size_t directoryLength = name + 1 - romPath;
+			memcpy(directory, romPath, directoryLength);
+			directory[directoryLength] = '\0';
+			char *argv[] = { emulator.name, directory, name + 1 };
+			boot_dol_with_options(&emulator, 3, argv, false, true);
+		} else {
+			char *argv[] = { emulator.name, romPath };
+			boot_dol_with_options(&emulator, 2, argv, false, true);
+		}
 	} else {
 		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Invalid ROM path."));
 		sleep(3);
