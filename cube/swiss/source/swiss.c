@@ -30,6 +30,7 @@
 #include <zlib.h>
 
 #include "swiss.h"
+#include "arcade_catalog.h"
 #include "main.h"
 #include "util.h"
 #include "info.h"
@@ -1775,9 +1776,16 @@ static void boot_retroarch_console_rom(void)
 		DrawDispose(msgBox);
 		return;
 	}
-	bool neoGeo = isNeoGeoROM(curFile.name);
-	const char *core = neoGeo ? "fbalpha2012_neogeo_libretro_ngc.dol" :
+	bool arcade = isArcadeROM(curFile.name);
+	const arcade_entry_t *entry = arcade ? arcadeLookup(curFile.name) : NULL;
+	const char *core = arcade ? arcadeCoreFile(entry ? entry->core : ARCADE_UNSUPPORTED) :
 	                            "mednafen_pce_fast_libretro_ngc.dol";
+	if (!core) {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Arcade ROM not supported by this FB Alpha 2012 catalogue.\nCheck the ROM set and original ZIP filename."));
+		sleep(4);
+		DrawDispose(msgBox);
+		return;
+	}
 	static const char *dirs[] = { "emulators/retroarch", "retroarch/cores", "retroarch" };
 	file_handle emulator = {0};
 	bool found = false;
@@ -1796,7 +1804,7 @@ static void boot_retroarch_console_rom(void)
 	if (!found) {
 		char missing[128];
 		snprintf(missing, sizeof(missing), "%s core not found.\n/emulators/retroarch/\n%s",
-			neoGeo ? "Neo Geo" : "PC Engine", core);
+			arcade ? arcadeCoreLabel(entry->core) : "PC Engine", core);
 		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, missing));
 		sleep(4);
 		DrawDispose(msgBox);
@@ -1807,7 +1815,7 @@ static void boot_retroarch_console_rom(void)
 	if (romPath && *romPath && strrchr(romPath, '/') && strrchr(romPath, '/')[1]) {
 		char *argv[] = { emulator.name, romPath };
 		print_debug("Launching RetroArch ROM: %s\n", romPath);
-		// In particular, keep Neo Geo's original ZIP basename (the arcade ID).
+		// Preserve each arcade ZIP basename (the ROM set ID).
 		// Use the compatible STUBHAXX offset for RetroArch's exit path.
 		boot_dol_with_options(&emulator, 2, argv, false, true);
 	} else {
@@ -2900,7 +2908,7 @@ void load_file()
 		
 	//if it's a DOL, boot it
 	if(strlen(fileName)>4) {
-		if(isNeoGeoROM(fileName) || isPCEROM(fileName)) {
+		if(isArcadeROM(fileName) || isPCEROM(fileName)) {
 			boot_retroarch_console_rom();
 			return;
 		}

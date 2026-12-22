@@ -17,7 +17,7 @@ bool isNintendoROM(char *filename);
 bool isN64ROM(char *filename);
 bool isPS1Disc(char *filename);
 bool isAtariROM(char *filename);
-bool isNeoGeoROM(char *filename);
+bool isArcadeROM(char *filename);
 bool isPCEROM(char *filename);
 bool canLoadFileType(char *filename, char **extraExtensions);
 bool checkExtension(char *filename, char **extraExtensions);
