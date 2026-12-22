@@ -385,6 +385,21 @@ int DOLtoARAMWithLoaderStub(unsigned char *dol, char *argz, size_t argz_len, boo
           argz_create(environ, &envz, &envz_len);
           __env_unlock(NULL);
         }
+
+        // Native RetroArch test cores reserve an inline argv block in crt0.
+        // Transfer directly with the DOL, avoiding a pointer into Swiss's arena.
+        // Only use the known, bounded marker in the explicitly selected cores.
+        u32 available = dolhdr->textLength[i] - (dolhdr->entryPoint - dolhdr->textAddress[i]);
+        if (legacyStub && argz && argz_len && argz_len <= 2048 &&
+            available >= 48 + 2048 && entrypoint[8] == 0x53574953 &&
+            entrypoint[9] == 0x53415247 && entrypoint[10] == 2048 &&
+            entrypoint[11] == 0)
+        {
+          memcpy((unsigned char *) entrypoint + 48, argz, argz_len);
+          entrypoint[11] = (u32) argz_len;
+          argz = NULL;
+          argz_len = 0;
+        }
       }
 
       ARAMPut(dol + dolhdr->textOffset[i], (char *) ((dolhdr->textAddress[i] - minaddress) + ARAMSTART),

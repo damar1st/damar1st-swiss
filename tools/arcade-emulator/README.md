@@ -23,6 +23,6 @@ The factual ROM short IDs, title metadata and status were derived from the follo
 Run `python3 tools/arcade-emulator/generate-catalog.py` from the repository to regenerate metadata from those lists. This script requires Internet access; the compiled Swiss does not.
 
 ## Test cores
-The separate RetroArch core workflow builds the pinned native GameCube frontend with explicit single-content-argument handling, support for both loader-stub signature offsets, early preservation/restoration of the loader stub, and storage cleanup. Test the direct boot and Quit separately on real hardware. The corresponding source is uploaded alongside each binary.
+The separate RetroArch core workflow builds the pinned native GameCube frontend with explicit single-content-argument handling, a verified inline command-line reserve transferred together with the DOL (no SD writes), support for both loader-stub signature offsets, early preservation/restoration of the loader stub, and storage cleanup. Test the direct boot and Quit separately on real hardware. The corresponding source is uploaded alongside each binary.
 
 FB Alpha 2012 is **non-commercially licensed**. These test builds are for personal use; do not bundle them with commercial consoles or sell them. No ROMs or BIOS images are included. RetroArch and the respective core source/license files are included in the separate source archive.

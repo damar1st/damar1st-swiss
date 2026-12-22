@@ -86,6 +86,7 @@ jobs:
           set -euxo pipefail
           export PATH="$PATH:$DEVKITPPC/bin:$DEVKITPRO/tools/bin"
           make -f Makefile.ngc -j3 HAVE_LIBOGC=0 LIBRETRO="${{ matrix.core }}"
+          python3 ../swiss/tools/arcade-emulator/verify-inline.py retroarch_ngc.dol
           mkdir -p "$GITHUB_WORKSPACE/dist/emulators/retroarch"
           cp retroarch_ngc.dol "$GITHUB_WORKSPACE/dist/emulators/retroarch/${{ matrix.core }}_libretro_ngc.dol"
           ls -lh "$GITHUB_WORKSPACE/dist/emulators/retroarch"

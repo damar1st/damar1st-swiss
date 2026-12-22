@@ -85,3 +85,83 @@ replace_once(front, '''         volumes[i].mounted = 0;
       }
 #endif
 }''')
+
+
+# Reserve a bounded copy of the complete command line inside the GC DOL.
+# Swiss patches this marker before ARAM copies the executable, so argv
+# survives even if the old loader-owned command-line buffer is unavailable.
+replace_once("os/gekko/boot/crt0.S", '''	.long	0,0,0,0,0,0
+
+gk_start:''', '''	.long	0,0,0,0,0,0
+#ifndef HW_RVL
+	.long	0x53574953,0x53415247,2048
+	.globl	gk_swiss_arg_size
+gk_swiss_arg_size:
+	.long	0
+	.globl	gk_swiss_arg_data
+gk_swiss_arg_data:
+	.space	2048
+#endif
+
+gk_start:''')
+boot = "os/gekko/kernel/boot.c"
+replace_once(boot, "static char           *args_argv[ARGS_MAX + 1];", '''static char           *args_argv[ARGS_MAX + 1];
+#if !GK_RVL
+extern const uint32_t gk_swiss_arg_size;
+extern const char gk_swiss_arg_data[2048];
+static int swiss_inline_used;
+
+/* Use the copied argc/argv explicitly, even on a crtmain that does not
+ * forward the native __system_argv structure. */
+void gk_swiss_override_args(int *argc, char ***argv)
+{
+   if (swiss_inline_used && args.argc > 0)
+   {
+      *argc = args.argc;
+      *argv = args.argv;
+   }
+}
+#endif''')
+replace_once(boot, '''   uint32_t              p = (uint32_t)a->cmdline;
+   int                 len = a->length;''', '''   const char           *cmdline = a->cmdline;
+   uint32_t              p = (uint32_t)cmdline;
+   int                 len = a->length;''')
+replace_once(boot, '''   if (a->magic != GK_ARGV_MAGIC || len <= 0)
+      return;
+   switch (p >> 28)
+   {
+      case 0x8: case 0x9: case 0xc: case 0xd:
+         break;
+      default:
+         return;
+   }''', '''#if !GK_RVL
+   if (gk_swiss_arg_size > 0 && gk_swiss_arg_size <= sizeof(gk_swiss_arg_data)
+         && gk_swiss_arg_data[gk_swiss_arg_size - 1] == '\\0')
+   {
+      cmdline = gk_swiss_arg_data;
+      len = (int)gk_swiss_arg_size;
+      swiss_inline_used = 1;
+   }
+   else
+#endif
+   {
+      if (a->magic != GK_ARGV_MAGIC || len <= 0)
+         return;
+      switch (p >> 28)
+      {
+         case 0x8: case 0x9: case 0xc: case 0xd:
+            break;
+         default:
+            return;
+      }
+   }''')
+replace_once(boot, "   memcpy(args_line, a->cmdline, len);", "   memcpy(args_line, cmdline, len);")
+replace_once("retroarch.c", '''int main(int argc, char *argv[])
+{
+#ifdef HAVE_WINUSB_BIND''', '''int main(int argc, char *argv[])
+{
+#if defined(GEKKO_NATIVE) && defined(HW_DOL)
+   extern void gk_swiss_override_args(int *argc, char ***argv);
+   gk_swiss_override_args(&argc, &argv);
+#endif
+#ifdef HAVE_WINUSB_BIND''')
