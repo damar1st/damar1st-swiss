@@ -159,3 +159,56 @@ replace_once(core, '''   InpDIPSWInit();
       InpDIPSWInit();
    FBA_TRACE("fba_load_return", NULL, retval);
    return retval;''')
+
+# Replace the old stdio ZIP reader on this GameCube core. Only the
+# compressed archive is cached, and it is released after driver init.
+backend = Path(__file__).resolve().with_name("cps1-zip-io.inc")
+Path("src/burner/swiss_zip_io.inc").write_text(backend.read_text())
+replace_once(zipfn, '#include "unzip.h"', '''#include "unzip.h"
+#include "swiss_zip_io.inc"
+
+void SwissZipCacheRelease(void)
+{
+   swiss_zip_drop_cache();
+}''')
+replace_once(zipfn, '''	sprintf(szFileName, "%s.zip", szZip);
+	Zip = unzOpen(szFileName);''', '''	int path_len = snprintf(szFileName, sizeof(szFileName), "%s.zip", szZip);
+	if (path_len < 0 || (size_t)path_len >= sizeof(szFileName))
+		return 1;
+	Zip = swiss_zip_open(szFileName);''')
+replace_once(core, '''extern "C" void gk_swiss_arcade_trace(const char*, const char*, int);''', '''extern "C" void gk_swiss_arcade_trace(const char*, const char*, int);
+extern void SwissZipCacheRelease(void);''')
+replace_once(core, '''      if (!fba_init(i, basename))
+         return false;''', '''      bool initialized = fba_init(i, basename);
+      SwissZipCacheRelease();
+      FBA_TRACE("fba_zip_cache_released", NULL, 1);
+      if (!initialized)
+         return false;''')
+replace_once(core, '''void retro_deinit(void)
+{''', '''void retro_deinit(void)
+{
+   SwissZipCacheRelease();''')
+
+# Trace MiniZip itself; distinguish reader setup from parser failure.
+unzip = Path("src/burner/unzip.c")
+replace_once(unzip, '#include "unzip.h"', '''#include "unzip.h"
+extern void gk_swiss_arcade_trace(const char*, const char*, int);''')
+replace_once(unzip, '''   central_pos = unz64local_SearchCentralDir64(&us.z_filefunc,us.filestream);''', '''   gk_swiss_arcade_trace("zip_scan64_enter", NULL, 1);
+   central_pos = unz64local_SearchCentralDir64(&us.z_filefunc,us.filestream);
+   gk_swiss_arcade_trace("zip_scan64_result", NULL, central_pos != 0);''')
+replace_once(unzip, '''      central_pos = unz64local_SearchCentralDir(&us.z_filefunc,us.filestream);''', '''      gk_swiss_arcade_trace("zip_scan32_enter", NULL, 1);
+      central_pos = unz64local_SearchCentralDir(&us.z_filefunc,us.filestream);
+      gk_swiss_arcade_trace("zip_scan32_result", NULL, central_pos != 0);''')
+replace_once(unzip, '''   if( s != NULL)
+   {
+      *s=us;
+      unzGoToFirstFile((unzFile)s);
+   }
+   return (unzFile)s;''', '''   if( s != NULL)
+   {
+      *s=us;
+      unzGoToFirstFile((unzFile)s);
+   }
+   else
+      ZCLOSE64(us.z_filefunc, us.filestream);
+   return (unzFile)s;''')
