@@ -165,3 +165,106 @@ replace_once("retroarch.c", '''int main(int argc, char *argv[])
    gk_swiss_override_args(&argc, &argv);
 #endif
 #ifdef HAVE_WINUSB_BIND''')
+
+
+# Arcade uses a single-use file rather than depending on loader argv.
+# The build matrix supplies the exact statically linked core identity.
+import sys
+arcade_cores = {"fbalpha2012", "fbalpha2012_neogeo",
+                "fbalpha2012_cps1", "fbalpha2012_cps2"}
+known_cores = arcade_cores | {"mednafen_pce_fast"}
+if len(sys.argv) != 2 or sys.argv[1] not in known_cores:
+    raise SystemExit("Pass the exact core name from the build matrix.")
+core = sys.argv[1]
+src = Path(__file__).resolve().with_name("launch-request.inc")
+Path("frontend/drivers/swiss_arcade_launch.inc").write_text(src.read_text())
+header = Path("frontend/drivers/swiss_arcade_launch_id.h")
+header.write_text(
+    f'#define SWISS_ARCADE_CORE_FILE "{core}_libretro_ngc.dol"\n'
+    if core in arcade_cores else "/* Non-arcade: no SD launch request. */\n"
+)
+
+replace_once(front, "static void base_dir(int argc, char *argv[], char *s, size_t len)", '''#include "swiss_arcade_launch_id.h"
+#include "swiss_arcade_launch.inc"
+
+static void base_dir(int argc, char *argv[], char *s, size_t len)''')
+replace_once(front, '''   (void)args;
+
+   base_dir(*argc, argv, g_defaults.dirs[DEFAULT_DIR_CORE],
+         sizeof(g_defaults.dirs[DEFAULT_DIR_CORE]));
+   chdir(g_defaults.dirs[DEFAULT_DIR_CORE]);''', '''   (void)args;
+
+#if defined(HW_DOL) && defined(SWISS_ARCADE_CORE_FILE) && !defined(IS_SALAMANDER)
+   const char *swiss_content = swiss_launch_read(*argc, argv);
+   if (swiss_content)
+   {
+      char *slash;
+      strlcpy(g_defaults.dirs[DEFAULT_DIR_CORE], swiss_launch_exe,
+            sizeof(g_defaults.dirs[DEFAULT_DIR_CORE]));
+      slash = strrchr(g_defaults.dirs[DEFAULT_DIR_CORE], '/');
+      if (slash)
+         *slash = '\\0';
+   }
+   else
+#endif
+   base_dir(*argc, argv, g_defaults.dirs[DEFAULT_DIR_CORE],
+         sizeof(g_defaults.dirs[DEFAULT_DIR_CORE]));
+   chdir(g_defaults.dirs[DEFAULT_DIR_CORE]);''')
+replace_once(front, '''   if (*argc <= 0 || !argv)
+   {
+      if (params)''', '''#if defined(HW_DOL) && defined(SWISS_ARCADE_CORE_FILE)
+   if (swiss_content && params)
+   {
+      params->content_path  = swiss_content;
+      params->sram_path     = NULL;
+      params->state_path    = NULL;
+      params->config_path   = NULL;
+      params->libretro_path = NULL;
+      params->flags        &= ~(RARCH_MAIN_WRAP_FLAG_NO_CONTENT);
+      params->flags        |= RARCH_MAIN_WRAP_FLAG_TOUCHED;
+      gk_swiss_arcade_trace("frontend_content", swiss_content, 1);
+   }
+   else
+#endif
+   if (*argc <= 0 || !argv)
+   {
+      if (params)''')
+replace_once("tasks/task_content.c", '''   return retroarch_main_init_core(job->wrap_args->argc,
+         job->wrap_args->argv, !job->staged, &job->verbosity);''', '''#if defined(GEKKO_NATIVE) && defined(HW_DOL)
+   extern void gk_swiss_arcade_trace(const char*, const char*, int);
+   int i;
+   bool ok;
+   gk_swiss_arcade_trace("core_init_argc", NULL, job->wrap_args->argc);
+   for (i = 0; i < job->wrap_args->argc; ++i)
+      gk_swiss_arcade_trace("core_init_argv", job->wrap_args->argv[i], i);
+   ok = retroarch_main_init_core(job->wrap_args->argc,
+         job->wrap_args->argv, !job->staged, &job->verbosity);
+   gk_swiss_arcade_trace("core_init_result", NULL, ok);
+   return ok;
+#else
+   return retroarch_main_init_core(job->wrap_args->argc,
+         job->wrap_args->argv, !job->staged, &job->verbosity);
+#endif''')
+replace_once("tasks/task_content.c", '''   return retroarch_main_init_drivers(job->staged, job->verbosity);''', '''#if defined(GEKKO_NATIVE) && defined(HW_DOL)
+   extern void gk_swiss_arcade_trace(const char*, const char*, int);
+   bool ok = retroarch_main_init_drivers(job->staged, job->verbosity);
+   gk_swiss_arcade_trace("drivers_init_result", NULL, ok);
+   return ok;
+#else
+   return retroarch_main_init_drivers(job->staged, job->verbosity);
+#endif''')
+replace_once("runloop.c", '''   CORE_SESSION_CONSOLE_ENTER(runloop_st, 0);
+#ifdef HAVE_IMAGEVIEWER
+   if (!load_info''', '''#if defined(GEKKO_NATIVE) && defined(HW_DOL)
+   extern void gk_swiss_arcade_trace(const char*, const char*, int);
+   gk_swiss_arcade_trace("retro_load_game_input",
+         load_info ? load_info->first_path : NULL, load_info != NULL);
+#endif
+   CORE_SESSION_CONSOLE_ENTER(runloop_st, 0);
+#ifdef HAVE_IMAGEVIEWER
+   if (!load_info''')
+replace_once("runloop.c", '''   /* Whatever the core set while loading: its first frame may be some''', '''#if defined(GEKKO_NATIVE) && defined(HW_DOL)
+   gk_swiss_arcade_trace("retro_load_game_result", NULL, game_loaded);
+#endif
+
+   /* Whatever the core set while loading: its first frame may be some''')

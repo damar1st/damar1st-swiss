@@ -1763,9 +1763,52 @@ static void boot_atari_rom(void)
 	free(romPath);
 }
 
-// The native Gekko frontend accepts a directory and filename as separate
-// arguments. Use that upstream convention for Arcade; retain the existing
-// single full content path for PC Engine. The loader supplies argv[0].
+// Write a single-use native RetroArch launch request on the same FAT device.
+// The matching test core consumes and removes it before loading content.
+static bool arcade_write_launch(DEVICEHANDLER_INTERFACE *device, const char *core,
+                                char *emulatorName, const char *romPath, char *requestPath)
+{
+    char *exePath = getExternalPath(emulatorName);
+    if (!exePath || !*exePath || !*romPath || strpbrk(exePath, "\r\n") ||
+        strpbrk(romPath, "\r\n") || strlen(exePath) >= 1024 || strlen(romPath) >= 1024) {
+        free(exePath);
+        return false;
+    }
+
+    char relative[128];
+    int n = snprintf(relative, sizeof(relative), "emulators/retroarch/%s.launch", core);
+    if (n < 0 || n >= (int)sizeof(relative) ||
+        concat_path(requestPath, device->initial->name, relative) >= PATHNAME_MAX) {
+        free(exePath);
+        return false;
+    }
+
+    size_t capacity = strlen(exePath) + strlen(romPath) + sizeof("SWISSBOOT1\n\n\n");
+    char *payload = malloc(capacity);
+    FFFIL *fp = malloc(sizeof(*fp));
+    if (!payload || !fp) {
+        free(fp);
+        free(payload);
+        free(exePath);
+        return false;
+    }
+    int length = snprintf(payload, capacity, "SWISSBOOT1\n%s\n%s\n", exePath, romPath);
+    bool ok = false;
+    if (length > 0 && (size_t)length < capacity &&
+        f_open(fp, requestPath, FA_CREATE_ALWAYS | FA_WRITE) == FR_OK) {
+        UINT written = 0;
+        ok = f_write(fp, payload, length, &written) == FR_OK && written == (UINT)length;
+        if (f_close(fp) != FR_OK) ok = false;
+        if (!ok) f_unlink(requestPath);
+    }
+    free(fp);
+    free(payload);
+    free(exePath);
+    return ok;
+}
+
+// Arcade uses the single-use SD launch request; PC Engine keeps the original
+// single full content argument. The loader supplies external argv[0].
 static void boot_retroarch_console_rom(void)
 {
 	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
@@ -1818,17 +1861,23 @@ static void boot_retroarch_console_rom(void)
 
 	char *romPath = getExternalPath(curFile.name);
 	char *name = romPath ? strrchr(romPath, '/') : NULL;
-	char directory[PATHNAME_MAX];
-	if (name && name[1] && (size_t)(name + 1 - romPath) < sizeof(directory)) {
+	if (name && name[1]) {
 		print_debug("Launching RetroArch ROM: %s\n", romPath);
 		// Preserve the original ZIP basename and the external device prefix.
 		// Use the compatible STUBHAXX offset for RetroArch's exit path.
 		if (arcade) {
-			size_t directoryLength = name + 1 - romPath;
-			memcpy(directory, romPath, directoryLength);
-			directory[directoryLength] = '\0';
-			char *argv[] = { emulator.name, directory, name + 1 };
-			boot_dol_with_options(&emulator, 3, argv, false, true);
+			char requestPath[PATHNAME_MAX];
+			if (arcade_write_launch(device, core, emulator.name, romPath, requestPath)) {
+				// No ROM argv: the new core must load the single-use SD request.
+				char *argv[] = { emulator.name };
+				boot_dol_with_options(&emulator, 1, argv, false, true);
+				// Only reached if the DOL failed to launch; don't leave a stale job.
+				f_unlink(requestPath);
+			} else {
+				uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Cannot write Arcade launch request.\nCheck the SD card and free space."));
+				sleep(4);
+				DrawDispose(msgBox);
+			}
 		} else {
 			char *argv[] = { emulator.name, romPath };
 			boot_dol_with_options(&emulator, 2, argv, false, true);

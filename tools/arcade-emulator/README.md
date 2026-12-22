@@ -23,6 +23,15 @@ The factual ROM short IDs, title metadata and status were derived from the follo
 Run `python3 tools/arcade-emulator/generate-catalog.py` from the repository to regenerate metadata from those lists. This script requires Internet access; the compiled Swiss does not.
 
 ## Test cores
-The separate RetroArch core workflow builds the pinned native GameCube frontend with explicit single-content-argument handling, a verified inline command-line reserve transferred together with the DOL (no SD writes), support for both loader-stub signature offsets, early preservation/restoration of the loader stub, and storage cleanup. Test the direct boot and Quit separately on real hardware. The corresponding source is uploaded alongside each binary.
+The separate RetroArch core workflow builds the pinned native GameCube frontend with explicit single-content-argument handling, a verified inline command-line reserve transferred together with the DOL, support for both loader-stub signature offsets, early preservation/restoration of the loader stub, and storage cleanup. Test the direct boot and Quit separately on real hardware. The corresponding source is uploaded alongside each binary.
+
+
+## Single-use Arcade launch request
+
+The Swiss Arcade launcher writes a per-core request under `/emulators/retroarch/`, named `<core>_libretro_ngc.dol.launch`. The updated matching core reads it only once after mounting SD volumes, verifies the core name and SD path, removes the request before opening the ROM, and feeds the full ZIP path directly to RetroArch. The launch is refused if the request cannot be removed, the ROM cannot be read, or more than one mounted card supplies a request for the same core. The core also records a small diagnostic in `<core>_libretro_ngc.dol.launch.log`, including the requested path, argument forwarding, ROM readability, core load result and driver initialization. This does not change the user's RetroArch logging settings. Only Arcade uses this new protocol; PC Engine retains its existing launch path.
+
+Update Swiss and the matching Arcade DOL together. An older core cannot consume the request. If power is cut before the core reads a pending file, remove the leftover `.launch` file before manually starting that core; launching a new game through Swiss replaces the pending request for the same core. No ROM file is renamed, extracted or modified.
+
+Test the request parser on a POSIX host: `cc -std=c99 -Wall -Wextra -Werror tools/arcade-emulator/test-launch-request.c -o /tmp/test-launch-request && /tmp/test-launch-request`. The fixtures are synthetic and contain no game data.
 
 FB Alpha 2012 is **non-commercially licensed**. These test builds are for personal use; do not bundle them with commercial consoles or sell them. No ROMs or BIOS images are included. RetroArch and the respective core source/license files are included in the separate source archive.

@@ -65,7 +65,7 @@ jobs:
           git -C core checkout --detach FETCH_HEAD
       - name: Swiss boot and return compatibility
         working-directory: retroarch
-        run: python3 ../swiss/tools/arcade-emulator/patch-retroarch.py
+        run: python3 ../swiss/tools/arcade-emulator/patch-retroarch.py "${{ matrix.core }}"
       - name: Build static core
         working-directory: core/${{ matrix.dir }}
         shell: bash
