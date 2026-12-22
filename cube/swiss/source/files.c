@@ -66,6 +66,8 @@ static bool sortLibraryEntries(file_handle **entries, int count)
 	char *path = getDevicePath(curDir.name);
 	if (!isGameSystemPath(curDir.name) && strcasecmp(path, "/games") && strcasecmp(path, "/games/"))
 		return false;
+	if (getGameSystemPath(curDir.name) == GAME_SYSTEM_PATH_NEOGEO)
+		arcadeCatalogLoad();
 	if (count <= 1)
 		return true;
 	library_sort_entry *keys = calloc(count, sizeof(*keys));

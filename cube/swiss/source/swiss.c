@@ -1777,6 +1777,12 @@ static void boot_retroarch_console_rom(void)
 		return;
 	}
 	bool arcade = isArcadeROM(curFile.name);
+	if (arcade && !arcadeCatalogLoad()) {
+		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Arcade catalogue missing or invalid.\nCopy /emulators/retroarch/arcade.tsv"));
+		sleep(4);
+		DrawDispose(msgBox);
+		return;
+	}
 	const arcade_entry_t *entry = arcade ? arcadeLookup(curFile.name) : NULL;
 	const char *core = arcade ? arcadeCoreFile(entry ? entry->core : ARCADE_UNSUPPORTED) :
 	                            "mednafen_pce_fast_libretro_ngc.dol";

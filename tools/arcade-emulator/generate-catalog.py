@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate the embedded factual ROM name/core catalogue from pinned upstream lists."""
-import json
+"""Regenerate the external factual ROM name/core catalogue from pinned upstream lists."""
 import re
 import unicodedata
 from pathlib import Path
@@ -40,12 +39,10 @@ def main():
             variant = "ARCADE_UNSUPPORTED" if status else core
             if name not in entries or variant != "ARCADE_UNSUPPORTED" or entries[name][1] == "ARCADE_UNSUPPORTED":
                 entries[name] = (cleanup(title) or name, variant)
-    path = Path(__file__).resolve().parents[2] / "cube/swiss/source/arcade_catalog.c"
-    old = path.read_text()
-    start = old.index("static const arcade_entry_t arcade_games[] = {\n") + len("static const arcade_entry_t arcade_games[] = {\n")
-    end = old.index("\n};", start)
-    data = "\n".join(f"    {{{json.dumps(name)}, {json.dumps(title)}, {core}}}," for name, (title, core) in sorted(entries.items()))
-    path.write_text(old[:start] + data + old[end:])
+    codes = {"ARCADE_UNSUPPORTED": 0, "ARCADE_FBA": 1, "ARCADE_NEOGEO": 2, "ARCADE_CPS1": 3, "ARCADE_CPS2": 4}
+    path = Path(__file__).with_name("arcade.tsv")
+    data = "SWISSARCADE1\n" + "".join(f"{name}\t{codes[core]}\t{title}\n" for name, (title, core) in sorted(entries.items()))
+    path.write_text(data, encoding="ascii", newline="\n")
     print(f"Generated {len(entries)} entries")
 
 if __name__ == "__main__":

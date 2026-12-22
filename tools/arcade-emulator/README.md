@@ -11,7 +11,7 @@ Copy the matching DOLs to `/emulators/retroarch/`; the existing alternative loca
 
 The GameCube-specific full FB Alpha build excludes the dedicated CPS and Neo Geo families, so do not substitute it for the dedicated cores. The GameCube has limited RAM and larger sets will not necessarily run. Unknown or upstream-excluded sets are not guessed or launched.
 
-Titles and routing are looked up in RAM with a binary search during ordinary directory listing and refresh. No separate cache, archive extraction, game images or internet access is required on the console. Upstream gamelist table descriptions can have truncated suffixes.
+Copy the supplied `emulators/retroarch/arcade.tsv` from the Swiss artifact to the SD card. This external catalogue is loaded once on the main thread only when entering the Arcade library (or launching an arcade ROM). Titles and routing are then looked up in RAM with a binary search. No archive extraction, game images or internet access is required on the console. Upstream gamelist table descriptions can have truncated suffixes.
 
 ## Sources
 The factual ROM short IDs, title metadata and status were derived from the following pinned game lists:

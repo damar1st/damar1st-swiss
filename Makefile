@@ -150,6 +150,8 @@ package:   # create distribution package
 	@mv $(DIST)/Wii $(SVN_REVISION)
 	@mv $(DIST)/WiikeyFusion $(SVN_REVISION)
 	@mv $(DIST)/WODE $(SVN_REVISION)
+	@mkdir -p $(SVN_REVISION)/emulators/retroarch
+	@cp tools/arcade-emulator/arcade.tsv $(SVN_REVISION)/emulators/retroarch/arcade.tsv
 	@find ./$(SVN_REVISION) -type f -print0 | xargs -0 sha256sum > $(SVN_REVISION).sha256
 	@mv $(SVN_REVISION).sha256 $(SVN_REVISION)
 	@git log $(shell git describe --tags --abbrev=0 HEAD^)..HEAD > $(SVN_REVISION)-changelog.txt
