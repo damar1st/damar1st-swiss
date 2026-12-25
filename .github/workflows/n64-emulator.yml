@@ -7,6 +7,7 @@ on:
       - '.github/workflows/n64-emulator.yml'
       - 'tools/n64-emulator/**'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

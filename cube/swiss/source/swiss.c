@@ -30,7 +30,6 @@
 #include <zlib.h>
 
 #include "swiss.h"
-#include "arcade_catalog.h"
 #include "main.h"
 #include "util.h"
 #include "info.h"
@@ -1718,97 +1717,7 @@ static void boot_nintendo_rom(void)
 	device->closeFile(&emulator);
 }
 
-// RetroArch GameCube accepts a single full ROM path, including spaces.
-static void boot_atari_rom(void)
-{
-	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
-	if(device != &__device_sd_a && device != &__device_sd_b && device != &__device_sd_c) {
-		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Atari ROMs require an SD card adapter."));
-		sleep(3);
-		DrawDispose(msgBox);
-		return;
-	}
-
-	static const char *emulatorPaths[] = {
-		"emulators/retroarch/stella2014_libretro_ngc.dol",
-		"retroarch/cores/stella2014_libretro_ngc.dol",
-		"retroarch/stella2014_libretro_ngc.dol"
-	};
-	file_handle emulator = {0};
-	bool found = false;
-	for(size_t i = 0; i < sizeof(emulatorPaths) / sizeof(emulatorPaths[0]); i++) {
-		memset(&emulator, 0, sizeof(emulator));
-		emulator.device = device;
-		concat_path(emulator.name, device->initial->name, emulatorPaths[i]);
-		if(device->statFile(&emulator) == 0 && emulator.fileType == IS_FILE && emulator.size) {
-			found = true;
-			break;
-		}
-		device->closeFile(&emulator);
-	}
-	if(!found) {
-		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Stella 2014 not found.\n/emulators/retroarch/stella2014_libretro_ngc.dol"));
-		sleep(4);
-		DrawDispose(msgBox);
-		return;
-	}
-	char *romPath = getExternalPath(curFile.name);
-	if(romPath) {
-		char *argv[] = { emulator.name, romPath };
-		print_debug("Launching Stella ROM: %s\n", romPath);
-		// Pass the selected ROM, ignoring any stale per-DOL .cli / .dcp.
-		boot_dol_with_options(&emulator, 2, argv, false, false);
-	}
-	device->closeFile(&emulator);
-	free(romPath);
-}
-
-// Write a single-use native RetroArch launch request on the same FAT device.
-// The matching test core consumes and removes it before loading content.
-static bool arcade_write_launch(DEVICEHANDLER_INTERFACE *device, const char *core,
-                                char *emulatorName, const char *romPath, char *requestPath)
-{
-    char *exePath = getExternalPath(emulatorName);
-    if (!exePath || !*exePath || !*romPath || strpbrk(exePath, "\r\n") ||
-        strpbrk(romPath, "\r\n") || strlen(exePath) >= 1024 || strlen(romPath) >= 1024) {
-        free(exePath);
-        return false;
-    }
-
-    char relative[128];
-    int n = snprintf(relative, sizeof(relative), "emulators/retroarch/%s.launch", core);
-    if (n < 0 || n >= (int)sizeof(relative) ||
-        concat_path(requestPath, device->initial->name, relative) >= PATHNAME_MAX) {
-        free(exePath);
-        return false;
-    }
-
-    size_t capacity = strlen(exePath) + strlen(romPath) + sizeof("SWISSBOOT1\n\n\n");
-    char *payload = malloc(capacity);
-    FFFIL *fp = malloc(sizeof(*fp));
-    if (!payload || !fp) {
-        free(fp);
-        free(payload);
-        free(exePath);
-        return false;
-    }
-    int length = snprintf(payload, capacity, "SWISSBOOT1\n%s\n%s\n", exePath, romPath);
-    bool ok = false;
-    if (length > 0 && (size_t)length < capacity &&
-        f_open(fp, requestPath, FA_CREATE_ALWAYS | FA_WRITE) == FR_OK) {
-        UINT written = 0;
-        ok = f_write(fp, payload, length, &written) == FR_OK && written == (UINT)length;
-        if (f_close(fp) != FR_OK) ok = false;
-        if (!ok) f_unlink(requestPath);
-    }
-    free(fp);
-    free(payload);
-    free(exePath);
-    return ok;
-}
-
-// Arcade uses the single-use SD launch request; PC Engine keeps the original
-// single full content argument. The loader supplies external argv[0].
+// Optional PC Engine integration; core is installed separately.
 static void boot_retroarch_console_rom(void)
 {
 	DEVICEHANDLER_INTERFACE *device = devices[DEVICE_CUR];
@@ -1818,22 +1727,7 @@ static void boot_retroarch_console_rom(void)
 		DrawDispose(msgBox);
 		return;
 	}
-	bool arcade = isArcadeROM(curFile.name);
-	if (arcade && !arcadeCatalogLoad()) {
-		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Arcade catalogue missing or invalid.\nCopy /emulators/retroarch/arcade.tsv"));
-		sleep(4);
-		DrawDispose(msgBox);
-		return;
-	}
-	const arcade_entry_t *entry = arcade ? arcadeLookup(curFile.name) : NULL;
-	const char *core = arcade ? arcadeCoreFile(entry ? entry->core : ARCADE_UNSUPPORTED) :
-	                            "mednafen_pce_fast_libretro_ngc.dol";
-	if (!core) {
-		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Arcade ROM not supported by this FB Alpha 2012 catalogue.\nCheck the ROM set and original ZIP filename."));
-		sleep(4);
-		DrawDispose(msgBox);
-		return;
-	}
+	const char *core = "mednafen_pce_fast_libretro_ngc.dol";
 	static const char *dirs[] = { "emulators/retroarch", "retroarch/cores", "retroarch" };
 	file_handle emulator = {0};
 	bool found = false;
@@ -1852,7 +1746,7 @@ static void boot_retroarch_console_rom(void)
 	if (!found) {
 		char missing[128];
 		snprintf(missing, sizeof(missing), "%s core not found.\n/emulators/retroarch/\n%s",
-			arcade ? arcadeCoreLabel(entry->core) : "PC Engine", core);
+			"PC Engine", core);
 		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, missing));
 		sleep(4);
 		DrawDispose(msgBox);
@@ -1865,23 +1759,8 @@ static void boot_retroarch_console_rom(void)
 		print_debug("Launching RetroArch ROM: %s\n", romPath);
 		// Preserve the original ZIP basename and the external device prefix.
 		// Use the compatible STUBHAXX offset for RetroArch's exit path.
-		if (arcade) {
-			char requestPath[PATHNAME_MAX];
-			if (arcade_write_launch(device, core, emulator.name, romPath, requestPath)) {
-				// No ROM argv: the new core must load the single-use SD request.
-				char *argv[] = { emulator.name };
-				boot_dol_with_options(&emulator, 1, argv, false, true);
-				// Only reached if the DOL failed to launch; don't leave a stale job.
-				f_unlink(requestPath);
-			} else {
-				uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Cannot write Arcade launch request.\nCheck the SD card and free space."));
-				sleep(4);
-				DrawDispose(msgBox);
-			}
-		} else {
-			char *argv[] = { emulator.name, romPath };
-			boot_dol_with_options(&emulator, 2, argv, false, true);
-		}
+		char *argv[] = { emulator.name, romPath };
+		boot_dol_with_options(&emulator, 2, argv, false, true);
 	} else {
 		uiDrawObj_t *msgBox = DrawPublish(DrawMessageBox(D_WARN, "Invalid ROM path."));
 		sleep(3);
@@ -2972,12 +2851,8 @@ void load_file()
 		
 	//if it's a DOL, boot it
 	if(strlen(fileName)>4) {
-		if(isArcadeROM(fileName) || isPCEROM(fileName)) {
+		if(isPCEROM(fileName)) {
 			boot_retroarch_console_rom();
-			return;
-		}
-		if(isAtariROM(fileName)) {
-			boot_atari_rom();
 			return;
 		}
 		if(isPS1Disc(fileName)) {

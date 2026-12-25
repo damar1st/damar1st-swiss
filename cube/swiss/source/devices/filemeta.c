@@ -21,7 +21,6 @@
 #include "dvd.h"
 #include "filelock.h"
 #include "filemeta.h"
-#include "arcade_catalog.h"
 #include "nkit.h"
 #include "swiss.h"
 #include "sidestep.h"
@@ -349,21 +348,10 @@ void populate_meta(file_handle *f) {
 				f->meta->fileTypeTexObj = &fpkgimgTexObj;
 			else if(endsWith(f->name,".mp3"))
 				f->meta->fileTypeTexObj = &mp3imgTexObj;
-			else if(isArcadeROM(f->name)) {
-				f->meta->fileTypeTexObj = &consoleFolderTexObj[CONSOLE_FOLDER_NEOGEO];
-				const arcade_entry_t *entry = arcadeLookup(f->name);
-				if (entry) f->meta->displayName = entry->title;
-				strcpy(f->meta->osType, arcadeCoreLabel(entry ? entry->core : ARCADE_UNSUPPORTED));
-				return;
-			}
 			else if(isPCEROM(f->name)) {
 				f->meta->fileTypeTexObj = &consoleFolderTexObj[CONSOLE_FOLDER_PCE];
 				strcpy(f->meta->osType, "PCE");
 				return;
-			}
-			else if(isAtariROM(f->name)) {
-				f->meta->fileTypeTexObj = &consoleFolderTexObj[CONSOLE_FOLDER_A2600];
-				strcpy(f->meta->osType, "A2600");
 			}
 			else if(isPS1Disc(f->name)) {
 				f->meta->fileTypeTexObj = &consoleFolderTexObj[CONSOLE_FOLDER_PS1];

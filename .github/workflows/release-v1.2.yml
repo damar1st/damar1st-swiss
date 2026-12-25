@@ -1,0 +1,66 @@
+name: Build and publish Damar1st Swiss V1.2
+
+on:
+  push:
+    branches: [retro-neon-v1.3]
+    paths:
+      - 'release/v1.2.md'
+      - 'tools/release/package-v1.2.py'
+      - '.github/workflows/release-v1.2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-damar1st-v1.2
+  cancel-in-progress: false
+
+jobs:
+  swiss:
+    uses: ./.github/workflows/continuous-integration-workflow.yml
+  nintendo:
+    uses: ./.github/workflows/nintendo-emulators.yml
+  n64:
+    uses: ./.github/workflows/n64-emulator.yml
+  ps1:
+    uses: ./.github/workflows/ps1-emulator.yml
+
+  release:
+    if: github.repository == 'damar1st/damar1st-swiss' && github.ref == 'refs/heads/retro-neon-v1.3'
+    needs: [swiss, nintendo, n64, ps1]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Validate and create SD and source archives
+        run: python3 tools/release/package-v1.2.py
+      - name: Upload final verified packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: Damar1st-Swiss-v1.2.0-release
+          path: |
+            release-output/*.zip
+            release-output/swissgc.dol
+            release-output/apploader.img
+          if-no-files-found: error
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v1.2.0 >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+          cp release/v1.2.md release-notes.md
+          printf '\nBuild: %s · Source: https://github.com/%s/tree/%s · CI: https://github.com/%s/actions/runs/%s\n' "$(cat release-output/sd/BUILD.txt)" "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> release-notes.md
+          gh release create v1.2.0 release-output/*.zip release-output/swissgc.dol release-output/apploader.img --target "$GITHUB_SHA" --title "Damar1st MODS – Swiss 0.7.0 GameCube Edition V1.2" --notes-file release-notes.md --draft
+          gh release edit v1.2.0 --draft=false --latest
+          gh release view v1.2.0 --json url,tagName,isDraft,assets

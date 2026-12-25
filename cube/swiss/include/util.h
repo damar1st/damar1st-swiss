@@ -16,8 +16,6 @@ bool isSegaROM(char *filename);
 bool isNintendoROM(char *filename);
 bool isN64ROM(char *filename);
 bool isPS1Disc(char *filename);
-bool isAtariROM(char *filename);
-bool isArcadeROM(char *filename);
 bool isPCEROM(char *filename);
 bool canLoadFileType(char *filename, char **extraExtensions);
 bool checkExtension(char *filename, char **extraExtensions);
@@ -35,9 +33,7 @@ typedef enum {
 	GAME_SYSTEM_PATH_NES,
 	GAME_SYSTEM_PATH_SNES,
 	GAME_SYSTEM_PATH_N64,
-	GAME_SYSTEM_PATH_A2600,
 	GAME_SYSTEM_PATH_PS1,
-	GAME_SYSTEM_PATH_NEOGEO,
 	GAME_SYSTEM_PATH_PCE
 } game_system_path_t;
 game_system_path_t getGameSystemPath(char *path);
@@ -54,9 +50,7 @@ typedef enum {
 	CONSOLE_FOLDER_NES,
 	CONSOLE_FOLDER_SNES,
 	CONSOLE_FOLDER_N64,
-	CONSOLE_FOLDER_A2600,
 	CONSOLE_FOLDER_PS1,
-	CONSOLE_FOLDER_NEOGEO,
 	CONSOLE_FOLDER_PCE,
 	CONSOLE_FOLDER_COUNT
 } console_folder_icon_t;

@@ -7,6 +7,7 @@ on:
       - '.github/workflows/nintendo-emulators.yml'
       - 'tools/nintendo-emulators/**'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

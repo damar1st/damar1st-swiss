@@ -76,18 +76,6 @@ bool isPS1Disc(char *filename) {
 	        endsWith(filename, ".chd") || endsWith(filename, ".pbp"));
 }
 
-// Atari .bin and .zip files are ROMs only in the Atari library.
-bool isAtariROM(char *filename) {
-	return getGameSystemPath(filename) == GAME_SYSTEM_PATH_A2600 &&
-	       (endsWith(filename, ".a26") || endsWith(filename, ".bin") || endsWith(filename, ".zip"));
-}
-
-// Arcade sets are passed intact to the selected core; never launch the Neo Geo BIOS.
-bool isArcadeROM(char *filename) {
-	return getGameSystemPath(filename) == GAME_SYSTEM_PATH_NEOGEO &&
-	       endsWith(filename, ".zip") && strcasecmp(getRelativeName(filename), "neogeo.zip");
-}
-
 // Prefer HuCards and complete CD descriptors/images. Companion CD tracks
 // (.bin/.img/.sub) must stay beside their descriptor, not appear as games.
 bool isPCEROM(char *filename) {
@@ -104,9 +92,8 @@ bool isPCEROM(char *filename) {
 bool canLoadFileType(char *filename, char **extraExtensions) {
 	game_system_path_t system = getGameSystemPath(filename);
 	if (system == GAME_SYSTEM_PATH_PS1) return isPS1Disc(filename);
-	if (system == GAME_SYSTEM_PATH_NEOGEO) return isArcadeROM(filename);
 	if (system == GAME_SYSTEM_PATH_PCE) return isPCEROM(filename);
-	if(isGameBoyROM(filename) || isSegaROM(filename) || isNintendoROM(filename) || isN64ROM(filename) || isAtariROM(filename))
+	if(isGameBoyROM(filename) || isSegaROM(filename) || isNintendoROM(filename) || isN64ROM(filename))
 		return true;
 	char **ext;
 	if(extraExtensions) {
@@ -201,14 +188,9 @@ static const game_system_path_info *findGameSystemPath(char *path)
 		{"snes", GAME_SYSTEM_PATH_SNES, -1}, {"super nintendo", GAME_SYSTEM_PATH_SNES, -1},
 		{"super famicom", GAME_SYSTEM_PATH_SNES, -1},
 		{"n64", GAME_SYSTEM_PATH_N64, -1}, {"nintendo 64", GAME_SYSTEM_PATH_N64, -1},
-		{"a2600", GAME_SYSTEM_PATH_A2600, -1}, {"atari2600", GAME_SYSTEM_PATH_A2600, -1},
-		{"atari 2600", GAME_SYSTEM_PATH_A2600, -1},
 		{"ps1", GAME_SYSTEM_PATH_PS1, -1}, {"psx", GAME_SYSTEM_PATH_PS1, -1},
 		{"playstation", GAME_SYSTEM_PATH_PS1, -1}, {"playstation 1", GAME_SYSTEM_PATH_PS1, -1},
 		{"sony playstation", GAME_SYSTEM_PATH_PS1, -1}, {"sony playstation 1", GAME_SYSTEM_PATH_PS1, -1},
-		{"arcade", GAME_SYSTEM_PATH_NEOGEO, -1}, {"neogeo", GAME_SYSTEM_PATH_NEOGEO, -1}, {"neo geo", GAME_SYSTEM_PATH_NEOGEO, -1},
-		{"neo-geo", GAME_SYSTEM_PATH_NEOGEO, -1}, {"aes", GAME_SYSTEM_PATH_NEOGEO, -1},
-		{"mvs", GAME_SYSTEM_PATH_NEOGEO, -1},
 		{"pce", GAME_SYSTEM_PATH_PCE, -1}, {"pcengine", GAME_SYSTEM_PATH_PCE, -1},
 		{"pc engine", GAME_SYSTEM_PATH_PCE, -1}, {"pc-engine", GAME_SYSTEM_PATH_PCE, -1},
 		{"turbografx", GAME_SYSTEM_PATH_PCE, -1}, {"turbografx16", GAME_SYSTEM_PATH_PCE, -1},
@@ -297,9 +279,7 @@ int getConsoleFolderKind(char *path)
 		case GAME_SYSTEM_PATH_NES: return CONSOLE_FOLDER_NES;
 		case GAME_SYSTEM_PATH_SNES: return CONSOLE_FOLDER_SNES;
 		case GAME_SYSTEM_PATH_N64: return CONSOLE_FOLDER_N64;
-		case GAME_SYSTEM_PATH_A2600: return CONSOLE_FOLDER_A2600;
 		case GAME_SYSTEM_PATH_PS1: return CONSOLE_FOLDER_PS1;
-		case GAME_SYSTEM_PATH_NEOGEO: return CONSOLE_FOLDER_NEOGEO;
 		case GAME_SYSTEM_PATH_PCE: return CONSOLE_FOLDER_PCE;
 		default: return -1;
 	}
@@ -310,8 +290,8 @@ const char *getConsoleFolderName(char *path)
 	static const char *names[CONSOLE_FOLDER_COUNT] = {
 		"Nintendo GameCube", "Game Boy", "Game Boy Color", "Game Boy Advance",
 		"Sega Mega Drive", "Sega Master System", "Sega Game Gear",
-		"Nintendo NES", "Super Nintendo", "Nintendo 64", "Atari 2600", "Sony PlayStation",
-		"Arcade", "PC Engine"
+		"Nintendo NES", "Super Nintendo", "Nintendo 64", "Sony PlayStation",
+		"PC Engine"
 	};
 	int kind = getConsoleFolderKind(path);
 	return kind >= 0 ? names[kind] : NULL;

@@ -12,12 +12,8 @@ images, keep referenced tracks next to the sheet with relative references.
 Swiss hides referenced BIN/IMG/ISO tracks in the same folder and launches
 the CUE. Standalone images remain visible. ZIP is not supported.
 
-Unai is the default renderer; if its DOL is absent, Swiss uses Peops.
-Optional /emulators/cubesx/renderers.ini selects a renderer per exact
-SD-relative disc path; e.g. a line /games/PS1/My Game.cue=peops.
-Use unai or peops as values. Matching is case-insensitive.
-No verified per-game Peops preference database exists yet; add tested
-exceptions as hardware comparisons become available. Swiss cannot
+Highlight a PS1 title and press Y to choose Auto, Unai or Peops. Auto defaults to Unai for performance; Peops is available for graphics compatibility. Swiss saves your choice per SD-relative disc path in /emulators/cubesx/renderers.ini. If the selected DOL is absent, Swiss tries the other one.
+No verified automatic per-game Peops exception database exists yet. Swiss cannot
 automatically detect graphical errors or performance after a game boots.
 Do not replace an existing renderers.ini when updating.
 

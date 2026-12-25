@@ -7,7 +7,6 @@
 #include "main.h"
 #include "dvd.h"
 #include "files.h"
-#include "arcade_catalog.h"
 #include "devices/filemeta.h"
 
 static file_handle** sortedDirEntries;
@@ -66,8 +65,6 @@ static bool sortLibraryEntries(file_handle **entries, int count)
 	char *path = getDevicePath(curDir.name);
 	if (!isGameSystemPath(curDir.name) && strcasecmp(path, "/games") && strcasecmp(path, "/games/"))
 		return false;
-	if (getGameSystemPath(curDir.name) == GAME_SYSTEM_PATH_NEOGEO)
-		arcadeCatalogLoad();
 	if (count <= 1)
 		return true;
 	library_sort_entry *keys = calloc(count, sizeof(*keys));
@@ -83,9 +80,6 @@ static bool sortLibraryEntries(file_handle **entries, int count)
 			const char *consoleName = getConsoleFolderName(file->name);
 			if (consoleName)
 				label = consoleName;
-		} else if (file->fileType == IS_FILE && isArcadeROM(file->name)) {
-			const arcade_entry_t *entry = arcadeLookup(file->name);
-			if (entry) label = entry->title;
 		} else if (file->fileType == IS_FILE && localSD && !isPS1Disc(file->name) &&
 		           (endsWith(file->name, ".gcm") || endsWith(file->name, ".iso") ||
 		            endsWith(file->name, ".fdi"))) {
@@ -97,7 +91,7 @@ static bool sortLibraryEntries(file_handle **entries, int count)
 			}
 		}
 		// Banner titles and console folder names already contain the real title.
-		if (file->fileType == IS_FILE && !keys[i].ownedTitle && !isArcadeROM(file->name))
+		if (file->fileType == IS_FILE && !keys[i].ownedTitle)
 			label = stripLibraryNumber(label);
 		keys[i].file = file;
 		keys[i].label = label;
@@ -201,9 +195,6 @@ int sortFiles(file_handle* dir, int numFiles, file_handle*** sortedDir)
 					}
 					else if(system == GAME_SYSTEM_PATH_PS1) {
 						if(!isPS1Disc(dir[j].name) || (cueTracks && cueTracks[j])) continue;
-					}
-					else if(system == GAME_SYSTEM_PATH_NEOGEO) {
-						if(!isArcadeROM(dir[j].name)) continue;
 					}
 					else if(system == GAME_SYSTEM_PATH_PCE) {
 						if(!isPCEROM(dir[j].name)) continue;
