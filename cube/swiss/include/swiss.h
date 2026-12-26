@@ -132,7 +132,7 @@ typedef struct {
 	int hideUnknownFileTypes;
 	int sram60Hz;
 	int sramProgressive;
-	int sramStereo;
+	int sramSound;
 	int initDVDDriveAtStart;
 	int stopMotor;
 	int configAudioBuffer;
@@ -205,6 +205,16 @@ enum enableUSBGecko
 	USBGECKO_MEMCARD_SLOT_B,
 	USBGECKO_SERIAL_PORT_2,
 	USBGECKO_MAX
+};
+
+enum sramSound
+{
+	MONO_SOUND=0,
+	STEREO_SOUND,
+	SURROUND_SOUND,
+	DPL2_SOUND,
+	DTS_SOUND,
+	SRAM_SOUND_MAX
 };
 
 enum aveCompat
