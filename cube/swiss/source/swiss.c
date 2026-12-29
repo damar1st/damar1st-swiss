@@ -3261,6 +3261,10 @@ void select_device(int type)
 		return;
 	}
 
+	// A late successful inquiry (e.g. after opening the lid) can become visible here.
+	if(!deviceHandler_getDeviceAvailable(&__device_dvd) && __device_dvd.test())
+		deviceHandler_setDeviceAvailable(&__device_dvd, true);
+
 	int curDevice = 0;
 	int inAdvanced = 0, showAllDevices = 0;
 	int direction = 0;

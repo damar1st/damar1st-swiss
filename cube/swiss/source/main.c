@@ -5,6 +5,7 @@
 #include <ogc/dvdlow.h>
 #include <ogc/exi.h>
 #include <ogc/lwp.h>
+#include <ogc/lwp_watchdog.h>
 #include <ogc/usbgecko.h>
 #include <ogc/video_types.h>
 #include <sdcard/card_cmn.h>
@@ -52,10 +53,13 @@ static const dvddiskid Swiss = {
 	.magic     = DVD_MAGIC
 };
 
+// Automatic recovery must not enqueue a motor-stop on the inquiry block.
+static volatile bool dvdInquiryRecoveryCancel;
+
 static void driveInfoCallback(s32 result, dvdcmdblk *block) {
 	dvddrvinfo* DVDDriveInfo = DVD_GetUserData(block);
 	if(result == DVD_ERROR_CANCELED) {
-		DVD_StopMotorAsync(block, NULL);
+		if(!dvdInquiryRecoveryCancel) DVD_StopMotorAsync(block, NULL);
 		return;
 	}
 	else if(result == DVD_ERROR_FATAL) {
@@ -463,16 +467,81 @@ int main(int argc, char *argv[])
 }
 
 
+// A pending inquiry belongs to libogc2 until its command block reaches a terminal state.
+enum dvdProbeWait { DVD_PROBE_DONE, DVD_PROBE_OPEN, DVD_PROBE_SKIP, DVD_PROBE_TIMEOUT };
+
+static bool dvdInquiryIdle(void) {
+	s32 state = DVD_GetCmdBlockStatus(&DVDInquiryBlock);
+	return state == DVD_STATE_END || state == DVD_STATE_FATAL_ERROR || state == DVD_STATE_CANCELED;
+}
+
+static enum dvdProbeWait waitDVDInquiry(unsigned int timeoutMs, bool allowSkip) {
+	u64 start = gettime();
+	while(!dvdInquiryIdle()) {
+		// A paused inquiry with a valid cached drive code is normal on warm boots.
+		if(DVD_GetCmdBlockStatus(&DVDInquiryBlock) == DVD_STATE_WAITING && swissSettings.hasDVDDrive && (*DVDDeviceCode & 0x8000))
+			return DVD_PROBE_DONE;
+		if(DVD_LowGetCoverStatus() == DVD_COVER_OPEN)
+			return DVD_PROBE_OPEN;
+		if(allowSkip && (padsButtonsHeld() & BUTTON_B)) {
+			dvdInquiryRecoveryCancel = false;
+			DVD_CancelAsync(&DVDInquiryBlock, NULL);
+			return DVD_PROBE_SKIP;
+		}
+		if(ticks_to_millisecs(gettime() - start) >= timeoutMs)
+			return DVD_PROBE_TIMEOUT;
+		usleep(10000);
+	}
+	return DVD_PROBE_DONE;
+}
+
+static bool retireDVDInquiry(void) {
+	if(dvdInquiryIdle()) return true;
+	dvdInquiryRecoveryCancel = true;
+	DVD_CancelAsync(&DVDInquiryBlock, NULL);
+	u64 start = gettime();
+	while(!dvdInquiryIdle()) {
+		if(ticks_to_millisecs(gettime() - start) >= 1500)
+			return false;
+		usleep(10000);
+	}
+	return true;
+}
+
+// Re-probe only when safe; never reset an active command or a detected ODE.
+bool retryDVDDetection(void) {
+	DEVICEHANDLER_INTERFACE *optical = getDeviceByLocation(LOC_DVD_CONNECTOR);
+	if(optical && optical != &__device_dvd) return false;
+	if(__device_dvd.test()) return true;
+	if(DVD_LowGetCoverStatus() == DVD_COVER_OPEN) return false;
+	if(!retireDVDInquiry()) {
+		print_debug("DVD recovery: previous inquiry still pending\n");
+		return false;
+	}
+	if(__device_dvd.test()) return true;
+	s32 driveState = DVD_GetDriveStatus();
+	if(driveState != DVD_STATE_END && driveState != DVD_STATE_FATAL_ERROR)
+		return false;
+	// Restore DI registers and resume the driver without a physical hard reset.
+	DVD_Reset(DVD_RESETNONE);
+	DVD_Resume();
+	refreshDeviceCode(false);
+	enum dvdProbeWait result = waitDVDInquiry(5000, true);
+	if(result == DVD_PROBE_TIMEOUT) retireDVDInquiry();
+	bool available = __device_dvd.test();
+	deviceHandler_setDeviceAvailable(&__device_dvd, available);
+	print_debug("DVD recovery: %s\n", available ? "detected" : "not detected");
+	return available;
+}
+
 // Checks if devices are available, prints name of device being detected for slow init devices
 void populateDeviceAvailability() {
-	uiDrawObj_t *msgBox = DrawPublish(DrawProgressBar(true, 0, "Detecting devices\205\nThis can be skipped by holding B next time"));
-	while(DVD_GetCmdBlockStatus(&DVDInquiryBlock) == DVD_STATE_BUSY) {
-		if(DVD_LowGetCoverStatus() == DVD_COVER_OPEN) {
-			break;
-		}
-		if(padsButtonsHeld() & BUTTON_B) {
-			DVD_CancelAsync(&DVDInquiryBlock, NULL);
-			break;
+	uiDrawObj_t *msgBox = DrawPublish(DrawProgressBar(true, 0, "Detecting devices\205\nHold B to skip DVD detection"));
+	if(waitDVDInquiry(5000, true) == DVD_PROBE_TIMEOUT) {
+		if(!__device_dvd.test()) {
+			print_debug("DVD inquiry timed out; attempting recovery\n");
+			msgBox = DrawRepublish(msgBox, DrawProgressBar(true, 0, "Retrying DVD detection\205\nHold B to skip"));
+			retryDVDDetection();
 		}
 	}
 	int i;
@@ -498,6 +567,7 @@ void refreshDeviceCode(bool subdevice) {
 		case DVD_STATE_END:
 		case DVD_STATE_FATAL_ERROR:
 		case DVD_STATE_CANCELED:
+			dvdInquiryRecoveryCancel = false;
 			DVD_SetUserData(&DVDInquiryBlock, &DVDDriveInfo[subdevice]);
 			DVD_InquiryAsync(&DVDInquiryBlock, &DVDDriveInfo[subdevice], driveInfoCallback);
 			break;

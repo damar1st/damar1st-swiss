@@ -118,5 +118,6 @@ extern int drive_status;
 
 extern void populateDeviceAvailability();
 extern void refreshDeviceCode(bool subdevice);
+extern bool retryDVDDetection(void);
 #endif
 

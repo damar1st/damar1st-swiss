@@ -519,8 +519,11 @@ s32 deviceHandler_DVD_init(file_handle* file){
 	if(devices[DEVICE_CUR] == &__device_flippy || devices[DEVICE_CUR] == &__device_flippyflash) {
 		return EBUSY;
 	}
-	if(swissSettings.hasFlippyDrive) flippy_bypass(true);
-	if(!swissSettings.hasDVDDrive) return ENODEV;
+	if(swissSettings.hasFlippyDrive) {
+		flippy_bypass(true);
+		if(!swissSettings.hasDVDDrive) return ENODEV;
+	}
+	else if(!__device_dvd.test() && !retryDVDDetection()) return ENODEV;
 	
 	file->status = initialize_disc(swissSettings.configAudioBuffer);
 	dvd_init = file->status != DRV_ERROR;
